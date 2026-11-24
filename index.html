@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Speedrun Ruinas // Source-Web</title>
+  <link rel="stylesheet" href="./css/style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- Lienzo Principal 3D -->
+  <canvas id="game-canvas"></canvas>
+
+  <!-- Destello visual al caer, recibir impacto o reiniciar con R -->
+  <div id="screen-flash" class="screen-flash"></div>
+
+  <!-- Pantalla de Carga Inicial -->
+  <div id="loading-screen" class="overlay-screen active">
+    <div class="loading-box">
+      <div class="source-tag">SOURCE-WEB ENGINE // GOLDEN HOUR</div>
+      <h1 class="game-title">SPEEDRUN RUINAS</h1>
+      <div class="loading-bar-track">
+        <div id="loading-bar" class="loading-bar-fill"></div>
+      </div>
+      <p id="loading-text" class="loading-status">Compilando shaders sepia y cargando texturas...</p>
+    </div>
+  </div>
+
+  <!-- MENÚ PRINCIPAL (Alineación izquierda estilo Half-Life 2 sobre escena 3D en vivo) -->
+  <main id="main-menu" class="menu-screen hidden">
+    <div class="hl2-sidebar">
+      <div class="brand-header">
+        <span class="source-tag">SOURCE-WEB // EDICIÓN OCASO</span>
+        <h1 class="game-title">SPEEDRUN<br />RUINAS</h1>
+      </div>
+
+      <nav class="hl2-nav" aria-label="Menú principal">
+        <button id="btn-play" class="hl2-btn primary" type="button">Jugar Partida</button>
+        <button id="btn-settings" class="hl2-btn" type="button">Configuraciones</button>
+        <button id="btn-exit" class="hl2-btn" type="button">Salir del Juego</button>
+      </nav>
+
+      <div id="exit-notice" class="exit-notice hidden">
+        Puedes cerrar esta pestaña del navegador de forma segura. Tu progreso y récords ya están guardados.
+      </div>
+
+      <div class="menu-footer-hint">
+        <span>[F1] o [~] Consola Dev</span>
+        <span>•</span>
+        <span>[F] Cuchillo Mariposa</span>
+      </div>
+    </div>
+  </main>
+
+  <!-- SELECTOR DE DIFICULTAD Y NIVELES -->
+  <section id="difficulty-screen" class="overlay-screen hidden">
+    <div class="modal-container wide">
+      <div class="modal-header">
+        <div>
+          <span class="source-tag">SELECCIÓN DE CAMPAÑA</span>
+          <h2>ELIGE DIFICULTAD Y TEMPLO</h2>
+        </div>
+        <button id="btn-back-main" class="btn-secondary" type="button">← Volver</button>
+      </div>
+
+      <div class="difficulty-grid">
+        <!-- Tarjeta Normal (Activa) -->
+        <div id="diff-normal" class="diff-card active-diff">
+          <div class="diff-card-header">
+            <div>
+              <span class="diff-badge">DISPONIBLE</span>
+              <h3>MODO NORMAL</h3>
+            </div>
+            <p class="diff-desc">Física Source completa: Air-Strafe, Bunny Hop (135%) y Surf en concreto (220%).</p>
+          </div>
+
+          <div class="levels-list">
+            <button class="level-card" data-level="1" type="button">
+              <div class="level-card-top">
+                <span class="level-num">01</span>
+                <div class="level-info">
+                  <h4>Los Trigales del Acueducto</h4>
+                  <span class="level-sub">Parkour clásico • Rectas de Bunny Hop</span>
+                </div>
+                <div id="med-1" class="level-medal-badge" title="Mejor medalla">—</div>
+              </div>
+              <div class="level-card-stats">
+                <span>OBJETIVO: <strong>00:35.00</strong></span>
+                <span>RÉCORD: <strong id="pb-1">--:--.--</strong></span>
+                <span>RELIQUIAS: <strong id="rel-1">0/3</strong></span>
+              </div>
+            </button>
+
+            <button class="level-card" data-level="2" type="button">
+              <div class="level-card-top">
+                <span class="level-num">02</span>
+                <div class="level-info">
+                  <h4>La Granja del Observatorio</h4>
+                  <span class="level-sub">Placas de impulso • Puentes de luz ámbar</span>
+                </div>
+                <div id="med-2" class="level-medal-badge" title="Mejor medalla">—</div>
+              </div>
+              <div class="level-card-stats">
+                <span>OBJETIVO: <strong>00:48.00</strong></span>
+                <span>RÉCORD: <strong id="pb-2">--:--.--</strong></span>
+                <span>RELIQUIAS: <strong id="rel-2">0/4</strong></span>
+              </div>
+            </button>
+
+            <button class="level-card" data-level="3" type="button">
+              <div class="level-card-top">
+                <span class="level-num">03</span>
+                <div class="level-info">
+                  <h4>El Cañón de las Espigas</h4>
+                  <span class="level-sub">Rampas Surf encadenadas • Péndulos</span>
+                </div>
+                <div id="med-3" class="level-medal-badge" title="Mejor medalla">—</div>
+              </div>
+              <div class="level-card-stats">
+                <span>OBJETIVO: <strong>01:05.00</strong></span>
+                <span>RÉCORD: <strong id="pb-3">--:--.--</strong></span>
+                <span>RELIQUIAS: <strong id="rel-3">0/5</strong></span>
+              </div>
+            </button>
+          </div>
+        </div>
+
+        <!-- Tarjeta Difícil (Bloqueada) -->
+        <div id="diff-hard" class="diff-card locked-diff" aria-disabled="true">
+          <div class="locked-ribbon">PRONTO LA NUEVA DIFICULTAD</div>
+          <div class="locked-center">
+            <div class="lock-icon">🔒</div>
+            <h3>MODO DIFÍCIL</h3>
+            <p>Sin regeneración de puentes, viento cruzado intenso y tiempos límite de élite.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- HUD MINIMALISTA EN PARTIDA -->
+  <div id="hud" class="hud-layer hidden">
+    <!-- Superior Izquierda: Nivel y Reliquias -->
+    <div id="hud-top-left" class="hud-box">
+      <div id="hud-level-title" class="hud-level-name">01 // LOS TRIGALES DEL ACUEDUCTO</div>
+      <div id="hud-relics" class="hud-relics-row" title="Reliquias solares">◇ ◇ ◇</div>
+    </div>
+
+    <!-- Superior Centro: Reloj de Speedrun y Puntos -->
+    <div id="hud-top-center" class="hud-timer-capsule">
+      <div id="hud-timer" class="hud-timer-main">00:00.00</div>
+      <div class="hud-timer-sub">
+        <span>OBJETIVO <strong id="hud-target">00:35.00</strong></span>
+        <span class="sep">|</span>
+        <span>PUNTOS <strong id="hud-score">1,000</strong></span>
+      </div>
+      <div id="hud-dev-badge" class="hud-dev-badge hidden">[MODO DEV ACTIVO - RÉCORDS PAUSADOS]</div>
+    </div>
+
+    <!-- Superior Derecha: FPS y cl_showpos -->
+    <div id="hud-top-right" class="hud-telemetry">
+      <div id="hud-fps" class="hud-fps-badge">60 FPS</div>
+      <div id="hud-showpos" class="hud-showpos-box hidden">
+        <div id="showpos-pos">pos: 0.00 0.00 0.00</div>
+        <div id="showpos-ang">ang: 0.00 0.00 0.00</div>
+        <div id="showpos-vel">vel: 0.00 u/s</div>
+      </div>
+    </div>
+
+    <!-- Centro Exacto: Crosshair Punto Blanco + Aro de Bunny Hop -->
+    <div id="crosshair-wrap" class="crosshair-wrap">
+      <div id="bhop-ring" class="bhop-ring"></div>
+      <div id="crosshair" class="crosshair-dot"></div>
+    </div>
+
+    <!-- Inferior Centro: Subtítulos Radio Sarcástica + Interacción + Velocímetro -->
+    <div id="hud-bottom-center" class="hud-bottom-stack">
+      <div id="radio-subtitle" class="radio-subtitle hidden">
+        <div class="radio-header">
+          <span class="radio-led"></span>
+          <span class="radio-speaker">UNIDAD-04 // RADIO DE CAMPO</span>
+        </div>
+        <p id="radio-text" class="radio-text"></p>
+      </div>
+
+      <div id="interact-prompt" class="interact-prompt hidden">Pulsa [F] para girar la válvula</div>
+
+      <div class="speedometer-wrap">
+        <div class="speedometer-track">
+          <div id="speedometer-bar" class="speedometer-fill"></div>
+        </div>
+        <div id="speedometer-value" class="speedometer-val">0 u/s</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MENÚ DE PAUSA (Esc / P) -->
+  <div id="pause-menu" class="overlay-screen hidden">
+    <div class="modal-container compact">
+      <span class="source-tag">SIMULACIÓN EN PAUSA</span>
+      <h2>JUEGO PAUSADO</h2>
+      <div class="pause-actions">
+        <button id="btn-resume" class="hl2-btn primary" type="button">Reanudar Partida</button>
+        <button id="btn-pause-restart" class="hl2-btn" type="button">Reiniciar Nivel (R)</button>
+        <button id="btn-pause-settings" class="hl2-btn" type="button">Configuraciones</button>
+        <button id="btn-pause-menu" class="hl2-btn" type="button">Menú Principal</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PANEL DE CONFIGURACIONES -->
+  <div id="settings-modal" class="overlay-screen hidden">
+    <div class="modal-container settings-box">
+      <div class="modal-header">
+        <div>
+          <span class="source-tag">AJUSTES DEL MOTOR</span>
+          <h2>CONFIGURACIONES</h2>
+        </div>
+        <button id="btn-settings-close" class="btn-secondary" type="button">✕ Cerrar</button>
+      </div>
+
+      <div class="settings-tabs">
+        <button class="tab-btn active" data-tab="controls" type="button">Cámara y Controles</button>
+        <button class="tab-btn" data-tab="audio" type="button">Audio</button>
+        <button class="tab-btn" data-tab="graphics" type="button">Gráficos</button>
+      </div>
+
+      <!-- Pestaña 1: Cámara y Controles -->
+      <div id="panel-controls" class="tab-panel active">
+        <div class="setting-row">
+          <label for="opt-sens-slider">Sensibilidad del Ratón (Source)</label>
+          <div class="setting-control dual">
+            <input id="opt-sens-slider" type="range" min="0.10" max="10.00" step="0.05" value="2.00" />
+            <input id="opt-sens-num" type="number" min="0.10" max="10.00" step="0.05" value="2.00" />
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <label for="opt-fov-slider">Campo de Visión (FOV)</label>
+          <div class="setting-control">
+            <input id="opt-fov-slider" type="range" min="75" max="110" step="1" value="90" />
+            <span id="opt-fov-val" class="val-pill">90°</span>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <label for="opt-roll">Inclinación de Cámara en Air-Strafe / Surf</label>
+          <div class="setting-control">
+            <input id="opt-roll" type="checkbox" checked />
+          </div>
+        </div>
+
+        <div class="keybinds-summary">
+          <div><span>Moverse / Strafe:</span> <strong>W A S D</strong></div>
+          <div><span>Saltar / Bhop:</span> <strong>Espacio / Rueda Abajo</strong></div>
+          <div><span>Agacharse:</span> <strong>Ctrl / C</strong></div>
+          <div><span>Cuchillo Mariposa:</span> <strong>F (Pulsar / Mantener)</strong></div>
+          <div><span>Reinicio Rápido:</span> <strong>R</strong></div>
+          <div><span>Consola Dev:</span> <strong>F1 / ~</strong></div>
+        </div>
+      </div>
+
+      <!-- Pestaña 2: Audio -->
+      <div id="panel-audio" class="tab-panel">
+        <div class="setting-row">
+          <label for="opt-vol-master">Volumen General</label>
+          <div class="setting-control">
+            <input id="opt-vol-master" type="range" min="0" max="100" step="1" value="85" />
+            <span id="val-vol-master" class="val-pill">85%</span>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <label for="opt-vol-sfx">Efectos (Pasos, Cuchillo, Bhop, Irene)</label>
+          <div class="setting-control">
+            <input id="opt-vol-sfx" type="range" min="0" max="100" step="1" value="90" />
+            <span id="val-vol-sfx" class="val-pill">90%</span>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <label for="opt-vol-amb">Ambiente, Viento, Radio y Música</label>
+          <div class="setting-control">
+            <input id="opt-vol-amb" type="range" min="0" max="100" step="1" value="80" />
+            <span id="val-vol-amb" class="val-pill">80%</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pestaña 3: Gráficos -->
+      <div id="panel-graphics" class="tab-panel">
+        <div class="setting-row">
+          <label for="opt-quality">Calidad Visual (Shaders Sepia, Sombras 4K, Bloom)</label>
+          <div class="setting-control">
+            <select id="opt-quality" class="source-select">
+              <option value="low">Bajo (Rendimiento)</option>
+              <option value="medium">Medio (Equilibrado)</option>
+              <option value="high" selected>Alto / Ultra (Por defecto)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <label for="opt-fps">Mostrar Contador de FPS</label>
+          <div class="setting-control">
+            <input id="opt-fps" type="checkbox" checked />
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button id="btn-settings-reset" class="btn-secondary" type="button">Restaurar valores por defecto</button>
+        <button id="btn-settings-apply" class="btn-primary" type="button">Guardar y Aplicar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PANTALLA DE RESULTADOS Y MEDALLAS -->
+  <div id="results-screen" class="overlay-screen hidden">
+    <div class="modal-container results-box">
+      <span id="res-level-name" class="source-tag">01 // LOS TRIGALES DEL ACUEDUCTO</span>
+      <h2>TEMPLO COMPLETADO</h2>
+
+      <div class="medal-showcase">
+        <div id="res-medal-icon" class="medal-emblem rank-s">☀</div>
+        <div class="medal-details">
+          <span id="res-medal-rank" class="medal-rank-tag">RANGO S</span>
+          <h3 id="res-medal-name">SOL RADIANTE</h3>
+        </div>
+      </div>
+
+      <div class="time-compare-grid">
+        <div class="time-card">
+          <span>TIEMPO FINAL</span>
+          <strong id="res-time">00:27.40</strong>
+        </div>
+        <div class="time-card">
+          <span>MEJOR MARCA (PB)</span>
+          <strong id="res-pb">00:27.40</strong>
+        </div>
+      </div>
+      <div id="res-new-record" class="new-record-banner hidden">★ ¡NUEVO RÉCORD PERSONAL! ★</div>
+
+      <div class="score-breakdown">
+        <div class="score-line"><span>Templo completado</span><strong id="res-pts-base">+1,000 pts</strong></div>
+        <div class="score-line"><span>Bono / Penalización de tiempo</span><strong id="res-pts-time">+380 pts</strong></div>
+        <div class="score-line"><span>Reliquias solares</span><strong id="res-pts-relics">+1,400 pts</strong></div>
+        <div class="score-line"><span>Impecabilidad (sin caídas)</span><strong id="res-pts-flawless">+250 pts</strong></div>
+        <div class="score-line total"><span>PUNTUACIÓN TOTAL</span><strong id="res-pts-total">3,030 pts</strong></div>
+      </div>
+
+      <div class="results-actions">
+        <button id="btn-next-level" class="btn-primary" type="button">Siguiente Nivel (Enter)</button>
+        <button id="btn-retry-level" class="btn-secondary" type="button">Reintentar (R)</button>
+        <button id="btn-results-menu" class="btn-secondary" type="button">Menú Principal (Esc)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONSOLA DE DESARROLLADOR ESTILO VALVE (F1 / ~) -->
+  <div id="dev-console" class="dev-console hidden" role="dialog" aria-label="Consola de desarrollador">
+    <div class="console-header">
+      <span>CONSOLA DE DESARROLLADOR // SOURCE-WEB</span>
+      <button id="btn-close-console" type="button">✕</button>
+    </div>
+    <div id="console-output" class="console-output"></div>
+    <div class="console-input-row">
+      <span class="console-prompt">]</span>
+      <input id="console-input" type="text" autocomplete="off" spellcheck="false" placeholder="Escribe 'help' para ver comandos (thirdperson, noclip, god, impulse 101...)" />
+      <button id="btn-console-send" type="button">Enviar</button>
+    </div>
+  </div>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
