@@ -41,7 +41,7 @@ const RADIO_LINES = {
 };
 
 const CATEGORY_CHANCE = {
-  fall: 0.25,
+  fall: 0.20,
   hit: 0.25,
   overtime: 0.85,
   fast: 0.90,
@@ -63,16 +63,15 @@ export class SarcasticRadio {
     this._pendingRawText = null;
 
     this.playedLevelIntros = new Set();
+    this.availableLinesByCategory = {};
     this.lastLineByCategory = {};
 
     this._ensureSubtitleHud();
     this._initVoiceSelection();
     this._bindAutoUnlock();
 
-    
     setTimeout(() => this.speakCategory('level1'), 250);
 
-    
     window.testRadio = () => {
       const synth = window.speechSynthesis;
       const voices = synth ? synth.getVoices() : [];
@@ -140,7 +139,6 @@ export class SarcasticRadio {
     const localSpanish = spanish.filter((v) => v.localService);
     const pool = localSpanish.length > 0 ? localSpanish : spanish;
 
-    // Voces femeninas claras y sobrias ideales para estilo GLaDOS (Portal)
     const gladosNames = ['helena', 'sabina', 'paulina', 'monica', 'laura', 'elena', 'google espanol'];
 
     const match =
@@ -188,6 +186,26 @@ export class SarcasticRadio {
     } catch {}
   }
 
+  _pickNextLine(category, pool) {
+    if (!this.availableLinesByCategory[category] || this.availableLinesByCategory[category].length === 0) {
+      const freshBag = [...pool];
+      for (let i = freshBag.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [freshBag[i], freshBag[j]] = [freshBag[j], freshBag[i]];
+      }
+      if (freshBag.length > 1 && freshBag[freshBag.length - 1] === this.lastLineByCategory[category]) {
+        const swapIdx = Math.floor(Math.random() * (freshBag.length - 1));
+        const lastIdx = freshBag.length - 1;
+        [freshBag[lastIdx], freshBag[swapIdx]] = [freshBag[swapIdx], freshBag[lastIdx]];
+      }
+      this.availableLinesByCategory[category] = freshBag;
+    }
+
+    const chosen = this.availableLinesByCategory[category].pop();
+    this.lastLineByCategory[category] = chosen;
+    return chosen;
+  }
+
   speakCategory(category, force = false) {
     const isLevelIntro = category === 'level1' || category === 'level2' || category === 'level3';
 
@@ -195,22 +213,17 @@ export class SarcasticRadio {
       if (this.playedLevelIntros.has(category)) return;
       this.playedLevelIntros.add(category);
     } else if (!force) {
-      const chance = CATEGORY_CHANCE[category] ?? 0.25;
+      const chance = CATEGORY_CHANCE[category] ?? 0.20;
       if (Math.random() > chance) return;
 
       const now = performance.now();
-      if (now - this.lastSpokenTimestamp < 9000) return;
+      if (now - this.lastSpokenTimestamp < 16000) return;
     }
 
     const pool = RADIO_LINES[category];
     if (!pool || pool.length === 0) return;
 
-    let chosen = pool[Math.floor(Math.random() * pool.length)];
-    if (pool.length > 1 && chosen === this.lastLineByCategory[category]) {
-      chosen = pool[(pool.indexOf(chosen) + 1) % pool.length];
-    }
-    this.lastLineByCategory[category] = chosen;
-
+    const chosen = this._pickNextLine(category, pool);
     this.say(chosen);
   }
 
@@ -269,7 +282,6 @@ export class SarcasticRadio {
       this._pickVoice();
     }
 
-    
     if (!this._unlocked) {
       this._pendingRawText = rawText;
     }
@@ -367,7 +379,6 @@ export class SarcasticRadio {
             return;
           }
           if (!this._unlocked) {
-            
             this._pendingRawText = rawText;
             return;
           }
