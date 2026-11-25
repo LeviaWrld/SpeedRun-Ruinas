@@ -1,152 +1,444 @@
 const RADIO_LINES = {
   level1: [
-    'Oh, mira quién sigue de pie. Intenta no tropezar con tus propias botas antes del primer acueducto, Irene.',
-    'Qué silencio tan encantador el tuyo. Casi compensa tu terrible sentido del equilibrio. Casi.'
+    'Hola... [PAUSA] hace mucho que no veía un humano por aquí. [PAUSA] Los últimos murieron hace bastante tiempo, [PAUSA] la mayoría por subestimar la gravedad... [RISA] aunque admito que algunos fueron bastante creativos al caer. [PAUSA] En fin, bienvenida a los acueductos del trigal. [PAUSA] Veamos cuánto tardas en unirte a las estadísticas. [RISA]'
   ],
   level2: [
-    'Placas de impulso y puentes de luz ámbar. Las leyes de la física ya te odian, no les des más motivos.',
-    'La Granja del Observatorio. Si ves una válvula vieja por ahí, ni se te ocurra tocarla... o hazlo, total ya vas tarde.'
+    'Bienvenida a La Granja del Observatorio. [PAUSA] He calibrado los propulsores y los puentes de luz con un margen de error mínimo. [PAUSA] Para tus reflejos, eso equivale prácticamente a imposible. [RISA] Un dato curioso: el noventa por ciento de los sujetos de prueba confunden volar con caer con estilo. [PAUSA] Demuéstrame en qué grupo estás.'
   ],
   level3: [
-    'Rampas de concreto sobre un cañón sin fondo y péndulos oxidados. Si te caes, prometo fingir que me importa.',
-    'Último tramo, corredora silenciosa. Veamos si sabes deslizar o si solo sabes rodar cuesta abajo.'
+    'Has llegado al Cañón de las Espigas. [PAUSA] Impresionante... teniendo en cuenta tus estadísticas anteriores. [RISA] Aquí las rampas son inclinadas y los péndulos no tienen botón de pausa. [PAUSA] Recuerda: la física no tiene sentido del humor, pero yo sí, y pienso grabar cada segundo.'
   ],
+
   fall: [
-    'Impresionante... si tu objetivo era besar el trigo.',
-    'Gravedad: uno. Irene: cero. Como de costumbre.',
-    '¿Eso fue un salto o un tropiezo con estilo? Porque pareció lo segundo.',
-    'El suelo está arriba, por si se te había olvidado.'
+    'Fascinante. [PAUSA] Otro intento exitoso de comprobar que la gravedad sigue funcionando. [RISA]',
+    '¿Sabes qué tienen en común un ladrillo y tu trayectoria ahora mismo? [PAUSA] Exacto: ninguno sabe planear. [RISA]',
+    'Nota mental: [PAUSA] el suelo sigue siendo duro, aunque insistas en comprobarlo con la cara.',
+    'Si esto fuera una prueba de caída libre, [PAUSA] ya tendrías medalla de oro y patrocinadores. [RISA]',
+    'Tranquila, nadie estaba mirando. [PAUSA] Excepto yo. [RISA] Y acabo de guardarlo en la carpeta de mejores momentos.',
+    'Te recuerdo que el objetivo es llegar al portal, [PAUSA] no hacer arqueología en el fondo del barranco.',
+    'Dicen que de los errores se aprende. [PAUSA] A este ritmo vas a salir de aquí con un doctorado. [RISA]'
   ],
+
   hit: [
-    'Ese péndulo pesa tres toneladas y aun así tuvo más reflejos que tú.',
-    '¡Clang! Qué sonido tan limpio hace tu cabeza contra el acero oxidado.',
-    'Esquivar suele funcionar mejor que detener vigas con la cara.'
+    'Ese péndulo llevaba moviéndose al mismo ritmo desde hace siglos. [PAUSA] No debería haber sido una sorpresa. [RISA]',
+    'Excelente técnica de bloqueo facial contra acero oxidado. [PAUSA] Muy vanguardista.',
+    'Un paso a la izquierda habría bastado. [PAUSA] Pero supongo que así es más dramático. [RISA]'
   ],
+
   overtime: [
-    'El reloj acaba de humillarte. Un caracol con asma habría llegado antes.',
-    'Qué paseo más turístico te diste. Lástima que esto sea un speedrun.'
+    'Has cruzado la meta. [PAUSA] Técnicamente cuenta como victoria, aunque un caracol con mochila habría hecho mejor marca. [RISA]',
+    'Prueba completada. [PAUSA] El cronómetro casi se queda dormido esperándote, pero lo lograste.'
   ],
+
   fast: [
-    'Vaya... no te rompiste nada y hasta fuiste rápida. Debe ser un error en mis sensores.',
-    'Aceptable. Supongo que hoy no tendré que mandar a recoger tus piezas.'
+    'Vaya... [PAUSA] eso fue aceptable. Casi pareció que sabías lo que hacías.',
+    'Interesante. [PAUSA] Has superado mis expectativas, que tampoco eran muy altas. [RISA]'
   ],
+
   valve: [
-    'Te dije que no la tocaras. Felicidades, acabas de liberar vapor del siglo pasado. ¿Contenta?'
+    'Esa válvula lleva oxidada desde la vieja era. [PAUSA] Girarla no te dará mejor tiempo, pero admiro tu curiosidad. [RISA]'
   ]
+};
+
+const CATEGORY_CHANCE = {
+  fall: 0.25,
+  hit: 0.25,
+  overtime: 0.85,
+  fast: 0.90,
+  valve: 1.0
 };
 
 export class SarcasticRadio {
   constructor(soundEngine) {
-    this.soundEngine = soundEngine;
+    this.sound = soundEngine;
+    this.selectedVoice = null;
+    this.voiceLabel = 'Voz por defecto';
+    this.hideTimer = null;
+    this.stepTimer = null;
+    this.startGuardTimer = null;
+    this.lastSpokenTimestamp = -Infinity;
+    this.speechSessionId = 0;
+    this._activeUtterance = null;
+    this._unlocked = false;
+    this._pendingRawText = null;
+
+    this.playedLevelIntros = new Set();
+    this.lastLineByCategory = {};
+
+    this._ensureSubtitleHud();
+    this._initVoiceSelection();
+    this._bindAutoUnlock();
+
+    // Disparar diálogo inicial del nivel 1 nada más empezar
+    setTimeout(() => this.speakCategory('level1'), 250);
+
+    // Atajo de diagnóstico desde la consola (F12 -> testRadio())
+    window.testRadio = () => {
+      const synth = window.speechSynthesis;
+      const voices = synth ? synth.getVoices() : [];
+      console.info('[RADIO DIAG]', {
+        supported: Boolean(synth),
+        unlocked: this._unlocked,
+        voicesCount: voices.length,
+        selectedVoice: this.voiceLabel,
+        speaking: synth?.speaking,
+        pending: synth?.pending,
+        paused: synth?.paused
+      });
+      this.unlock();
+      this.say('Prueba de radio. [PAUSA] Si escuchas esto, [PAUSA] el sistema funciona. [RISA]');
+    };
+  }
+
+  _bindAutoUnlock() {
+    const onFirstGesture = () => {
+      this.unlock();
+      window.removeEventListener('pointerdown', onFirstGesture, true);
+      window.removeEventListener('keydown', onFirstGesture, true);
+      window.removeEventListener('touchstart', onFirstGesture, true);
+    };
+
+    window.addEventListener('pointerdown', onFirstGesture, true);
+    window.addEventListener('keydown', onFirstGesture, true);
+    window.addEventListener('touchstart', onFirstGesture, true);
+  }
+
+  _ensureSubtitleHud() {
     this.subtitleBox = document.getElementById('radio-subtitle');
     this.subtitleText = document.getElementById('radio-text');
 
-    this.femaleSpanishVoice = null;
-    this.hideTimeout = null;
-    this.lastEventTime = 0;
-
-    if ('speechSynthesis' in window) {
-      this._pickVoice();
-      window.speechSynthesis.onvoiceschanged = () => this._pickVoice();
+    if (!this.subtitleBox) {
+      const box = document.createElement('div');
+      box.id = 'radio-subtitle';
+      box.className = 'hidden';
+      box.style.cssText =
+        'position:fixed;bottom:14%;left:50%;transform:translateX(-50%);max-width:680px;width:88%;' +
+        'background:rgba(16,12,10,0.88);border:1px solid rgba(255,179,71,0.6);border-left:4px solid #ff9800;' +
+        'padding:12px 18px;border-radius:6px;color:#fff3e0;font-family:monospace;font-size:14px;' +
+        'line-height:1.45;z-index:9999;pointer-events:none;box-shadow:0 8px 24px rgba(0,0,0,0.6);';
+      box.innerHTML =
+        '<div style="color:#ffb74d;font-size:11px;letter-spacing:1.5px;margin-bottom:4px;">[RADIO // CANAL ENCRIPTADO]</div>' +
+        '<div id="radio-text"></div>';
+      document.body.appendChild(box);
+      this.subtitleBox = box;
+      this.subtitleText = box.querySelector('#radio-text');
     }
   }
 
   _pickVoice() {
+    if (!('speechSynthesis' in window)) return;
     const voices = window.speechSynthesis.getVoices();
-    if (!voices.length) return;
+    if (!voices || voices.length === 0) return;
 
-    const esVoices = voices.filter((v) => v.lang.toLowerCase().startsWith('es'));
-    const femaleHints = ['monica', 'paulina', 'sabina', 'helena', 'laura', 'lucia', 'female', 'mujer', 'google español'];
+    const norm = (s) =>
+      s
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '');
 
-    this.femaleSpanishVoice =
-      esVoices.find((v) => femaleHints.some((hint) => v.name.toLowerCase().includes(hint))) ||
-      esVoices[0] ||
-      voices[0];
+    const spanish = voices.filter((v) => v.lang.toLowerCase().startsWith('es'));
+    const localSpanish = spanish.filter((v) => v.localService);
+    const pool = localSpanish.length > 0 ? localSpanish : spanish;
+
+    // Voces femeninas claras y sobrias ideales para estilo GLaDOS (Portal)
+    const gladosNames = ['helena', 'sabina', 'paulina', 'monica', 'laura', 'elena', 'google espanol'];
+
+    const match =
+      pool.find((v) => gladosNames.some((n) => norm(v.name).includes(n))) ||
+      pool[0] ||
+      voices.find((v) => v.default) ||
+      voices[0] ||
+      null;
+
+    if (match) {
+      this.selectedVoice = match;
+      this.voiceLabel = `${match.name} (${match.lang})`;
+    }
   }
 
-  _playRadioFx(isEnd = false) {
-    const ctx = this.soundEngine?.ctx;
-    if (!ctx || ctx.state !== 'running') return;
-    const now = ctx.currentTime;
+  _initVoiceSelection() {
+    if (!('speechSynthesis' in window)) return;
+    this._pickVoice();
+    window.speechSynthesis.addEventListener?.('voiceschanged', () => this._pickVoice());
+  }
 
-    // Estática corta de transmisión
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = isEnd ? 'sine' : 'sawtooth';
-    osc.frequency.setValueAtTime(isEnd ? 1320 : 190, now);
-    if (isEnd) {
-      osc.frequency.setValueAtTime(1760, now + 0.045);
-    }
+  unlock() {
+    if (!('speechSynthesis' in window)) return;
+    const synth = window.speechSynthesis;
 
-    gain.gain.setValueAtTime(0.055, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+    try {
+      this._pickVoice();
+      synth.resume();
 
-    osc.connect(gain);
-    gain.connect(this.soundEngine.ambGain);
-    osc.start(now);
-    osc.stop(now + 0.095);
+      const queued = this._pendingRawText;
+      this._pendingRawText = null;
+
+      if (!this._unlocked) {
+        this._unlocked = true;
+        if (!queued && !synth.speaking && !synth.pending) {
+          const primer = new SpeechSynthesisUtterance('');
+          primer.volume = 0;
+          synth.speak(primer);
+        }
+      }
+
+      if (queued) {
+        setTimeout(() => this.say(queued), 60);
+      }
+    } catch {}
   }
 
   speakCategory(category, force = false) {
+    const isLevelIntro = category === 'level1' || category === 'level2' || category === 'level3';
+
+    if (isLevelIntro) {
+      if (this.playedLevelIntros.has(category)) return;
+      this.playedLevelIntros.add(category);
+    } else if (!force) {
+      const chance = CATEGORY_CHANCE[category] ?? 0.25;
+      if (Math.random() > chance) return;
+
+      const now = performance.now();
+      if (now - this.lastSpokenTimestamp < 9000) return;
+    }
+
     const pool = RADIO_LINES[category];
-    if (!pool || !pool.length) return;
+    if (!pool || pool.length === 0) return;
 
-    const now = performance.now();
-    if (!force && now - this.lastEventTime < 3800) return;
-    this.lastEventTime = now;
+    let chosen = pool[Math.floor(Math.random() * pool.length)];
+    if (pool.length > 1 && chosen === this.lastLineByCategory[category]) {
+      chosen = pool[(pool.indexOf(chosen) + 1) % pool.length];
+    }
+    this.lastLineByCategory[category] = chosen;
 
-    const line = pool[Math.floor(Math.random() * pool.length)];
-    this.say(line);
+    this.say(chosen);
   }
 
-  say(text) {
-    clearTimeout(this.hideTimeout);
-    this.soundEngine?.unlock();
-    this._playRadioFx(false);
+  _parseScript(rawText) {
+    const cleanSubtitle = rawText
+      .replace(/\s*\[PAUSA\]\s*/g, ' ')
+      .replace(/\s*\[RISA\]\s*/g, ' *ja, ja* ')
+      .replace(/\s{2,}/g, ' ')
+      .trim();
+
+    const tokens = rawText.split(/(\[PAUSA\]|\[RISA\])/g);
+    const steps = [];
+
+    for (const tok of tokens) {
+      const t = tok.trim();
+      if (!t) continue;
+      if (t === '[PAUSA]') {
+        steps.push({ type: 'pause', ms: 400 });
+      } else if (t === '[RISA]') {
+        steps.push({ type: 'chuckle' });
+      } else {
+        steps.push({ type: 'speech', text: t });
+      }
+    }
+
+    return { cleanSubtitle, steps };
+  }
+
+  say(rawText) {
+    if (!rawText) return;
+    this._ensureSubtitleHud();
+    this.lastSpokenTimestamp = performance.now();
+    this.speechSessionId++;
+    const sessionId = this.speechSessionId;
+
+    clearTimeout(this.hideTimer);
+    clearTimeout(this.stepTimer);
+    clearTimeout(this.startGuardTimer);
+
+    const { cleanSubtitle, steps } = this._parseScript(rawText);
+
+    this.sound?.playRadioStatic?.();
 
     if (this.subtitleBox && this.subtitleText) {
-      this.subtitleText.textContent = `«${text}»`;
+      this.subtitleText.textContent = cleanSubtitle;
       this.subtitleBox.classList.remove('hidden');
+      this.subtitleBox.style.display = 'block';
     }
 
-    const fallbackDuration = Math.max(3600, text.length * 62);
+    const fallbackDuration = Math.max(6000, cleanSubtitle.length * 75);
+    this.hideTimer = setTimeout(() => this._hideSubtitle(), fallbackDuration + 3000);
 
-    if ('speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-      const utter = new SpeechSynthesisUtterance(text);
-      utter.lang = 'es-ES';
-      if (this.femaleSpanishVoice) utter.voice = this.femaleSpanishVoice;
+    if (!('speechSynthesis' in window)) return;
 
-      // Cadencia robótica femenina fría y sarcástica
-      utter.pitch = 1.24;
-      utter.rate = 1.06;
-      utter.volume = Math.min(1, (this.soundEngine?.volumes.master ?? 0.85) * (this.soundEngine?.volumes.amb ?? 0.8));
+    if (!this.selectedVoice) {
+      this._pickVoice();
+    }
 
-      utter.onend = () => {
-        this._playRadioFx(true);
-        this.hideTimeout = setTimeout(() => this.hide(), 2200);
-      };
-      utter.onerror = () => {
-        this.hideTimeout = setTimeout(() => this.hide(), fallbackDuration);
-      };
+    // Si aún no hubo clic/tecla del usuario, guardar la frase para reproducirla en cuanto interactúe
+    if (!this._unlocked) {
+      this._pendingRawText = rawText;
+    }
 
-      window.speechSynthesis.speak(utter);
+    const synth = window.speechSynthesis;
+    const isBusy = synth.speaking || synth.pending || synth.paused;
+
+    if (isBusy) {
+      try {
+        synth.cancel();
+      } catch {}
+      this.stepTimer = setTimeout(() => {
+        if (sessionId === this.speechSessionId) {
+          try { synth.resume(); } catch {}
+          this._runSteps(steps, sessionId, false, rawText);
+        }
+      }, 120);
     } else {
-      this.hideTimeout = setTimeout(() => this.hide(), fallbackDuration);
+      try {
+        synth.resume();
+      } catch {}
+      this._runSteps(steps, sessionId, false, rawText);
     }
   }
 
-  hide() {
-    clearTimeout(this.hideTimeout);
+  _runSteps(steps, sessionId, useDefaultVoice, rawText) {
+    let idx = 0;
+    let startedAny = false;
+    let fallbackTriggered = false;
+
+    const triggerDefaultFallback = () => {
+      if (fallbackTriggered || sessionId !== this.speechSessionId) return;
+      fallbackTriggered = true;
+      clearTimeout(this.startGuardTimer);
+      clearTimeout(this.stepTimer);
+      try {
+        window.speechSynthesis.cancel();
+      } catch {}
+      this.stepTimer = setTimeout(() => {
+        if (sessionId === this.speechSessionId) {
+          try { window.speechSynthesis.resume(); } catch {}
+          this._runSteps(steps, sessionId, true, rawText);
+        }
+      }, 120);
+    };
+
+    const next = () => {
+      if (sessionId !== this.speechSessionId || fallbackTriggered) return;
+
+      if (idx >= steps.length) {
+        this._activeUtterance = null;
+        window.__activeRadioUtterance = null;
+        clearTimeout(this.hideTimer);
+        this.hideTimer = setTimeout(() => this._hideSubtitle(), 1100);
+        return;
+      }
+
+      const step = steps[idx++];
+
+      if (step.type === 'pause') {
+        this.stepTimer = setTimeout(next, step.ms);
+        return;
+      }
+
+      const isChuckle = step.type === 'chuckle';
+      const laughs = ['ja... ja.', 'ja, ja... ja.', 'mh... ja, ja.'];
+      const textToSpeak = isChuckle
+        ? laughs[Math.floor(Math.random() * laughs.length)]
+        : step.text;
+
+      const utter = new SpeechSynthesisUtterance(textToSpeak);
+      this._activeUtterance = utter;
+      window.__activeRadioUtterance = utter;
+
+      if (!useDefaultVoice) {
+        if (this.selectedVoice) {
+          utter.voice = this.selectedVoice;
+          utter.lang = this.selectedVoice.lang || 'es-ES';
+        } else {
+          utter.lang = 'es-ES';
+        }
+      }
+
+      utter.rate = isChuckle ? 0.88 : 0.95;
+      utter.pitch = isChuckle ? 1.08 : 0.88;
+      utter.volume = isChuckle ? 0.85 : 1.0;
+
+      if (!startedAny && !useDefaultVoice) {
+        clearTimeout(this.startGuardTimer);
+        this.startGuardTimer = setTimeout(() => {
+          if (sessionId !== this.speechSessionId || startedAny || fallbackTriggered) return;
+          if (window.speechSynthesis.speaking) {
+            startedAny = true;
+            this._pendingRawText = null;
+            return;
+          }
+          if (!this._unlocked) {
+            // Bloqueado en silencio por política de autoplay: esperar al primer gesto
+            this._pendingRawText = rawText;
+            return;
+          }
+          console.warn('[RADIO] Voz seleccionada no respondió, cambiando a voz por defecto del sistema...');
+          triggerDefaultFallback();
+        }, 1500);
+      }
+
+      utter.onstart = () => {
+        if (sessionId !== this.speechSessionId) return;
+        startedAny = true;
+        this._unlocked = true;
+        this._pendingRawText = null;
+        clearTimeout(this.startGuardTimer);
+      };
+
+      utter.onend = () => {
+        if (sessionId !== this.speechSessionId || fallbackTriggered) return;
+        this.stepTimer = setTimeout(next, isChuckle ? 200 : 40);
+      };
+
+      utter.onerror = (e) => {
+        if (sessionId !== this.speechSessionId || fallbackTriggered) return;
+        if (e?.error === 'canceled' || e?.error === 'interrupted') return;
+
+        console.warn('[RADIO] Error de síntesis:', e?.error);
+
+        if (e?.error === 'not-allowed') {
+          this._pendingRawText = rawText;
+          return;
+        }
+
+        if (!startedAny && !useDefaultVoice) {
+          triggerDefaultFallback();
+        } else {
+          this.stepTimer = setTimeout(next, 40);
+        }
+      };
+
+      try {
+        window.speechSynthesis.resume();
+        window.speechSynthesis.speak(utter);
+      } catch (err) {
+        console.warn('[RADIO] Excepción al hablar:', err);
+      }
+    };
+
+    next();
+  }
+
+  _hideSubtitle() {
     if (this.subtitleBox) {
       this.subtitleBox.classList.add('hidden');
+      this.subtitleBox.style.display = '';
     }
   }
 
   stop() {
+    this.speechSessionId++;
+    this._pendingRawText = null;
+    clearTimeout(this.hideTimer);
+    clearTimeout(this.stepTimer);
+    clearTimeout(this.startGuardTimer);
+
     if ('speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
+      try {
+        if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
+          window.speechSynthesis.cancel();
+        }
+      } catch {}
     }
-    this.hide();
+    this._hideSubtitle();
   }
 }

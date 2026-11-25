@@ -45,7 +45,12 @@ class SpeedrunRuinasGame {
     this.renderer.autoClear = false;
 
     this.scene = new THREE.Scene();
-    this.camera = new THREE.PerspectiveCamera(90, window.innerWidth / window.innerHeight, 0.1, 800);
+    this.camera = new THREE.PerspectiveCamera(
+      75,
+      window.innerWidth / window.innerHeight,
+      0.1,
+      1500
+    );
     this.camera.rotation.order = 'YXZ';
 
     this.raycaster = new THREE.Raycaster();
@@ -57,7 +62,11 @@ class SpeedrunRuinasGame {
     this.radio = new SarcasticRadio(this.sound);
 
     this.ui = new UIManager({
-      onUiClick: () => this.sound.playUiClick(),
+      onUiClick: () => {
+        this.sound.unlock();
+        this.radio.unlock();
+        this.sound.playUiClick();
+      },
       onStartLevel: (levelId) => this.startLevel(levelId),
       onRestartLevel: () => this.restartCurrentLevel(true),
       onResume: () => this.resumeGame(),
@@ -80,7 +89,13 @@ class SpeedrunRuinasGame {
     this.pipeline = new GoldenHourPipeline(this.renderer, this.scene, this.camera);
     this.pipeline.applySkyEnvironment(this.textureBank.textures.skybox);
 
-    this.irene = new IreneCharacter(this.scene, this.renderer, this.textureBank, this.sound);
+    this.irene = new IreneCharacter(
+      this.scene,
+      this.renderer,
+      this.textureBank,
+      this.sound,
+      (msg, type) => this.devConsole?.print(msg, type)
+    );
     this.physics = new SourcePhysicsController(this.sound);
     this.levelManager = new LevelManager(this.scene, this.textureBank, this.pipeline.sunPosition);
 
@@ -139,7 +154,9 @@ class SpeedrunRuinasGame {
       this.sound.playRelicPickup(this.relicsCollected);
       this.ui.updateRelicsHud(this.relicsCollected, this.currentLevelMeta.totalRelics);
       if (this.relicsCollected === this.currentLevelMeta.totalRelics) {
-        this.radio.say('Vaya, recogiste todas las reliquias. Al menos eres buena recolectando chatarra brillante.');
+        this.radio.say(
+          'Vaya, recogiste todas las reliquias. [PAUSA] Al menos eres buena recolectando chatarra brillante. [RISA]'
+        );
       }
     };
 
@@ -182,6 +199,7 @@ class SpeedrunRuinasGame {
 
     this.canvas.addEventListener('mousedown', () => {
       this.sound.unlock();
+      this.radio.unlock();
       if (this.state === 'playing' && !this.devConsole.isOpen && !document.pointerLockElement) {
         this._requestPointerLock();
       }
@@ -282,12 +300,17 @@ class SpeedrunRuinasGame {
           e.preventDefault();
           if (this.nearValve && this.levelManager.currentData?.valve) {
             const v = this.levelManager.currentData.valve;
-            v.activated = true;
-            v.spinTimer = 2.4;
-            this.ui.setInteractPrompt(false);
-            this.sound.playRelicPickup(3);
-            this.devConsole.print('[EASTER EGG] Válvula roja antigua activada en La Granja del Observatorio.', 'ok');
-            this.radio.speakCategory('valve', true);
+            if (!e.repeat && !v.activated) {
+              v.activated = true;
+              v.spinTimer = 2.4;
+              this.ui.setInteractPrompt(false);
+              this.sound.playRelicPickup(3);
+              this.devConsole.print(
+                '[EASTER EGG] Válvula roja antigua activada en La Granja del Observatorio.',
+                'ok'
+              );
+              this.radio.speakCategory('valve', true);
+            }
           } else {
             this.irene.triggerKnifeInspect(e.repeat);
           }
@@ -326,9 +349,13 @@ class SpeedrunRuinasGame {
   }
 
   _requestPointerLock() {
-    if (this.canvas.requestPointerLock) {
-      this.canvas.requestPointerLock();
-    }
+    if (!this.canvas.requestPointerLock) return;
+    try {
+      const res = this.canvas.requestPointerLock();
+      if (res && typeof res.catch === 'function') {
+        res.catch(() => {});
+      }
+    } catch {}
   }
 
   enterMainMenu() {
@@ -347,6 +374,7 @@ class SpeedrunRuinasGame {
 
   startLevel(levelId) {
     this.sound.unlock();
+    this.radio.unlock();
     this.currentLevelMeta = LEVELS_META.find((l) => l.id === levelId) || LEVELS_META[0];
     this.levelManager.loadLevel(this.currentLevelMeta.id);
 
@@ -354,11 +382,9 @@ class SpeedrunRuinasGame {
     this.irene.setThirdPerson(false);
     this.restartCurrentLevel(false);
 
-    setTimeout(() => {
-      if (this.state === 'playing') {
-        this.radio.speakCategory(this.currentLevelMeta.radioKey, true);
-      }
-    }, 450);
+    // Forzar clave consistente con RADIO_LINES ('level1', 'level2', 'level3')
+    const introKey = `level${this.currentLevelMeta.id}`;
+    this.radio.speakCategory(introKey, true);
   }
 
   restartCurrentLevel(withFlash = true) {
@@ -516,9 +542,10 @@ class SpeedrunRuinasGame {
       this.fpsAccum = 0;
     }
 
+    const subtitleEl = this.radio?.subtitleBox;
     const radioSpeaking =
       ('speechSynthesis' in window && window.speechSynthesis.speaking) ||
-      !document.getElementById('radio-subtitle')?.classList.contains('hidden');
+      Boolean(subtitleEl && !subtitleEl.classList.contains('hidden'));
 
     if (this.state === 'playing' && !this.devConsole.isOpen) {
       const scaledDt = rawDt * this.timeScale;
