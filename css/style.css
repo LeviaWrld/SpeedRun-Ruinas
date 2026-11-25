@@ -1,18 +1,19 @@
 :root {
-  --bg-vgui: rgba(42, 46, 38, 0.90);
-  --bg-vgui-dark: rgba(24, 27, 22, 0.94);
-  --bg-vgui-inset: rgba(16, 18, 15, 0.88);
-  --bg-vgui-hover: rgba(74, 79, 64, 0.92);
-  --bevel-light: rgba(188, 178, 142, 0.52);
-  --bevel-shadow: rgba(10, 12, 9, 0.90);
-  --border-valve: rgba(145, 136, 108, 0.42);
-  --border-valve-active: rgba(255, 176, 46, 0.92);
-  --text-valve: #E8E2CE;
-  --text-valve-muted: #A9A188;
-  --text-valve-dim: #736C57;
-  --valve-orange: #FF9C1A;
-  --valve-orange-bright: #FFC252;
-  --valve-danger: #E84A27;
+  --bg-vgui: rgba(76, 88, 68, 0.94);
+  --bg-vgui-dark: rgba(54, 63, 48, 0.96);
+  --bg-vgui-inset: rgba(34, 40, 30, 0.92);
+  --bg-vgui-hover: rgba(96, 111, 86, 0.95);
+  --bevel-light: rgba(164, 179, 152, 0.62);
+  --bevel-shadow: rgba(20, 24, 18, 0.94);
+  --border-valve: rgba(136, 150, 126, 0.48);
+  --border-valve-active: rgba(196, 181, 80, 0.95);
+  --text-valve: #D8DED3;
+  --text-valve-muted: #A2AD9B;
+  --text-valve-dim: #737E6C;
+  --valve-accent: #C4B550;
+  --valve-accent-bright: #E4D678;
+  --valve-lime: #8CD957;
+  --valve-danger: #D9483B;
   --font-ui: 'Trebuchet MS', 'Segoe UI', Tahoma, sans-serif;
   --font-mono: 'Lucida Console', 'Consolas', 'Courier New', monospace;
 }
@@ -31,7 +32,7 @@ body {
   width: 100%;
   height: 100%;
   overflow: hidden;
-  background-color: #161814;
+  background-color: #242A20;
   color: var(--text-valve);
   font-family: var(--font-ui);
   -webkit-font-smoothing: antialiased;
@@ -56,7 +57,7 @@ kbd {
   font-family: var(--font-mono);
   font-size: 0.76em;
   font-weight: 700;
-  color: var(--valve-orange-bright);
+  color: var(--valve-accent-bright);
   background: var(--bg-vgui-inset);
   border-top: 1px solid var(--bevel-light);
   border-left: 1px solid var(--bevel-light);
@@ -77,7 +78,7 @@ kbd {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #555A4A;
+  background: #5B6753;
   border-top: 1px solid var(--bevel-light);
   border-left: 1px solid var(--bevel-light);
   border-right: 1px solid var(--bevel-shadow);
@@ -85,10 +86,9 @@ kbd {
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #6E7460;
+  background: #6F7E65;
 }
 
-/* Destello visual al caer, recibir golpe o reiniciar */
 .screen-flash {
   position: fixed;
   inset: 0;
@@ -100,16 +100,15 @@ kbd {
 
 .screen-flash.amber,
 .screen-flash.active {
-  background: radial-gradient(circle, rgba(255, 156, 26, 0.16) 0%, rgba(232, 74, 39, 0.55) 100%);
+  background: radial-gradient(circle, rgba(217, 72, 59, 0.14) 0%, rgba(196, 48, 38, 0.52) 100%);
   opacity: 1;
 }
 
 .screen-flash.reset {
-  background: rgba(255, 194, 82, 0.2);
+  background: rgba(196, 181, 80, 0.18);
   opacity: 1;
 }
 
-/* Pantalla de carga */
 .overlay-screen {
   position: fixed;
   inset: 0;
@@ -118,8 +117,8 @@ kbd {
   align-items: center;
   justify-content: center;
   padding: 1rem;
-  background: rgba(14, 16, 13, 0.68);
-  backdrop-filter: blur(3px);
+  background: rgba(20, 24, 18, 0.72);
+  backdrop-filter: blur(2px);
 }
 
 .loading-box {
@@ -136,7 +135,7 @@ kbd {
 
 .loading-bar-track {
   width: 100%;
-  height: 12px;
+  height: 14px;
   background: var(--bg-vgui-inset);
   border-top: 1px solid var(--bevel-shadow);
   border-left: 1px solid var(--bevel-shadow);
@@ -151,10 +150,10 @@ kbd {
   height: 100%;
   background: repeating-linear-gradient(
     90deg,
-    var(--valve-orange) 0px,
-    var(--valve-orange) 10px,
-    #D97E0B 10px,
-    #D97E0B 12px
+    var(--valve-accent) 0px,
+    var(--valve-accent) 10px,
+    #4C5844 10px,
+    #4C5844 13px
   );
   transition: width 0.18s steps(12, end);
 }
@@ -165,7 +164,6 @@ kbd {
   color: var(--text-valve-muted);
 }
 
-/* MENÚ PRINCIPAL ESTILO VALVE / SOURCE VGUI */
 .menu-screen {
   position: fixed;
   inset: 0;
@@ -174,9 +172,9 @@ kbd {
   align-items: stretch;
   background: linear-gradient(
     90deg,
-    rgba(18, 20, 16, 0.88) 0%,
-    rgba(22, 24, 19, 0.56) 36%,
-    rgba(22, 24, 19, 0.12) 72%,
+    rgba(28, 33, 25, 0.90) 0%,
+    rgba(36, 42, 32, 0.58) 36%,
+    rgba(36, 42, 32, 0.14) 72%,
     transparent 100%
   );
 }
@@ -188,7 +186,7 @@ kbd {
   flex-direction: column;
   justify-content: space-between;
   gap: 2rem;
-  border-right: 1px solid rgba(188, 178, 142, 0.14);
+  border-right: 1px solid rgba(164, 179, 152, 0.22);
 }
 
 .brand-header {
@@ -203,7 +201,7 @@ kbd {
   font-weight: 700;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: var(--valve-orange);
+  color: var(--valve-accent);
   margin-bottom: 0.4rem;
 }
 
@@ -214,7 +212,7 @@ kbd {
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--text-valve);
-  text-shadow: 2px 2px 0px #0D0E0B, 0 6px 18px rgba(0, 0, 0, 0.75);
+  text-shadow: 2px 2px 0px #141812, 0 6px 18px rgba(0, 0, 0, 0.75);
 }
 
 .hl2-nav {
@@ -226,11 +224,11 @@ kbd {
 
 .hl2-btn {
   position: relative;
-  background: rgba(34, 37, 30, 0.72);
-  border-top: 1px solid rgba(188, 178, 142, 0.24);
+  background: rgba(62, 72, 55, 0.84);
+  border-top: 1px solid var(--bevel-light);
   border-left: 3px solid transparent;
-  border-right: 1px solid rgba(10, 12, 9, 0.65);
-  border-bottom: 1px solid rgba(10, 12, 9, 0.75);
+  border-right: 1px solid var(--bevel-shadow);
+  border-bottom: 1px solid var(--bevel-shadow);
   color: var(--text-valve);
   font-family: var(--font-ui);
   font-size: 1.05rem;
@@ -244,29 +242,31 @@ kbd {
 }
 
 .hl2-btn.primary {
-  border-left-color: var(--valve-orange);
-  color: var(--valve-orange-bright);
-  background: rgba(54, 48, 34, 0.82);
+  border-left-color: var(--valve-accent);
+  color: var(--valve-accent-bright);
+  background: rgba(76, 88, 68, 0.92);
 }
 
 .hl2-btn:hover,
 .hl2-btn:focus-visible {
-  border-left-color: var(--valve-orange-bright);
-  background: linear-gradient(90deg, rgba(255, 156, 26, 0.24), rgba(58, 63, 51, 0.85));
+  border-left-color: var(--valve-accent-bright);
+  background: linear-gradient(90deg, rgba(196, 181, 80, 0.24), rgba(92, 106, 82, 0.92));
   transform: translateX(6px);
   color: #FFFFFF;
   outline: none;
 }
 
 .hl2-btn:active {
+  border-top-color: var(--bevel-shadow);
+  border-bottom-color: var(--bevel-light);
   transform: translateX(4px) translateY(1px);
-  background: rgba(255, 156, 26, 0.32);
+  background: rgba(196, 181, 80, 0.30);
 }
 
 .exit-notice {
   background: var(--bg-vgui-dark);
   border-top: 1px solid var(--bevel-light);
-  border-left: 3px solid var(--valve-orange);
+  border-left: 3px solid var(--valve-accent);
   border-right: 1px solid var(--bevel-shadow);
   border-bottom: 1px solid var(--bevel-shadow);
   padding: 0.75rem 0.9rem;
@@ -281,13 +281,12 @@ kbd {
   align-items: center;
   gap: 0.55rem;
   padding-top: 0.85rem;
-  border-top: 1px solid rgba(188, 178, 142, 0.16);
+  border-top: 1px solid rgba(164, 179, 152, 0.22);
   font-family: var(--font-mono);
   font-size: 0.72rem;
   color: var(--text-valve-muted);
 }
 
-/* VENTANAS VGUI ESTILO VALVE */
 .modal-container {
   max-height: 90vh;
   overflow-y: auto;
@@ -341,7 +340,6 @@ kbd {
   color: var(--text-valve);
 }
 
-/* SELECTOR DE DIFICULTAD */
 .difficulty-grid {
   display: grid;
   grid-template-columns: 1.55fr 1fr;
@@ -361,7 +359,7 @@ kbd {
 }
 
 .diff-card.active-diff {
-  border-top-color: var(--valve-orange);
+  border-top-color: var(--valve-accent);
 }
 
 .diff-badge {
@@ -369,8 +367,8 @@ kbd {
   font-family: var(--font-mono);
   font-size: 0.68rem;
   font-weight: 700;
-  color: #161814;
-  background: var(--valve-orange);
+  color: #1D221A;
+  background: var(--valve-accent);
   padding: 0.12rem 0.45rem;
   letter-spacing: 0.12em;
 }
@@ -391,10 +389,10 @@ kbd {
 .level-card {
   width: 100%;
   background: var(--bg-vgui-inset);
-  border-top: 1px solid rgba(188, 178, 142, 0.25);
-  border-left: 3px solid var(--valve-orange);
-  border-right: 1px solid var(--bevel-shadow);
-  border-bottom: 1px solid var(--bevel-shadow);
+  border-top: 1px solid var(--bevel-shadow);
+  border-left: 3px solid var(--valve-accent);
+  border-right: 1px solid var(--bevel-light);
+  border-bottom: 1px solid var(--bevel-light);
   color: var(--text-valve);
   padding: 0.78rem 0.95rem;
   text-align: left;
@@ -405,7 +403,7 @@ kbd {
 .level-card:hover,
 .level-card:focus-visible {
   background: var(--bg-vgui-hover);
-  border-left-color: var(--valve-orange-bright);
+  border-left-color: var(--valve-accent-bright);
   transform: translateX(4px);
   outline: none;
 }
@@ -420,7 +418,7 @@ kbd {
   font-family: var(--font-mono);
   font-size: 1.2rem;
   font-weight: 700;
-  color: var(--valve-orange);
+  color: var(--valve-accent);
 }
 
 .level-info {
@@ -447,7 +445,7 @@ kbd {
   font-family: var(--font-mono);
   font-size: 0.95rem;
   font-weight: 700;
-  color: var(--valve-orange-bright);
+  color: var(--valve-accent-bright);
   background: var(--bg-vgui-dark);
   border-top: 1px solid var(--bevel-light);
   border-left: 1px solid var(--bevel-light);
@@ -462,7 +460,7 @@ kbd {
   gap: 0.45rem;
   margin-top: 0.6rem;
   padding-top: 0.45rem;
-  border-top: 1px solid rgba(188, 178, 142, 0.14);
+  border-top: 1px solid rgba(164, 179, 152, 0.2);
   font-family: var(--font-mono);
   font-size: 0.73rem;
   color: var(--text-valve-dim);
@@ -473,11 +471,10 @@ kbd {
   color: var(--text-valve);
 }
 
-/* Tarjeta Difícil Bloqueada */
 .diff-card.locked-diff {
   position: relative;
   overflow: hidden;
-  opacity: 0.72;
+  opacity: 0.76;
   justify-content: center;
   align-items: center;
   text-align: center;
@@ -491,12 +488,12 @@ kbd {
   transform: rotate(35deg);
   background: repeating-linear-gradient(
     -45deg,
-    #1c1e18,
-    #1c1e18 9px,
-    var(--valve-orange) 9px,
-    var(--valve-orange) 18px
+    #242A20,
+    #242A20 9px,
+    var(--valve-accent) 9px,
+    var(--valve-accent) 18px
   );
-  color: #11120E;
+  color: #161A13;
   font-family: var(--font-mono);
   font-size: 0.66rem;
   font-weight: 700;
@@ -518,7 +515,6 @@ kbd {
   max-width: 240px;
 }
 
-/* BOTONES VGUI CON BISEL */
 .btn-primary,
 .btn-secondary {
   padding: 0.55rem 1.1rem;
@@ -532,27 +528,31 @@ kbd {
 }
 
 .btn-primary {
-  background: #4F4532;
-  color: var(--valve-orange-bright);
-  border-top: 1px solid var(--valve-orange-bright);
-  border-left: 1px solid var(--valve-orange-bright);
+  background: #5B6753;
+  color: var(--valve-accent-bright);
+  border-top: 1px solid var(--bevel-light);
+  border-left: 1px solid var(--bevel-light);
   border-right: 1px solid var(--bevel-shadow);
   border-bottom: 2px solid var(--bevel-shadow);
 }
 
 .btn-primary:hover,
 .btn-primary:focus-visible {
-  background: #66583E;
+  background: #6D7B64;
   color: #FFFFFF;
   outline: none;
 }
 
 .btn-primary:active {
+  border-top-color: var(--bevel-shadow);
+  border-left-color: var(--bevel-shadow);
+  border-right-color: var(--bevel-light);
+  border-bottom-color: var(--bevel-light);
   transform: translateY(1px);
 }
 
 .btn-secondary {
-  background: #35392F;
+  background: #4C5844;
   color: var(--text-valve);
   border-top: 1px solid var(--bevel-light);
   border-left: 1px solid var(--bevel-light);
@@ -562,16 +562,19 @@ kbd {
 
 .btn-secondary:hover,
 .btn-secondary:focus-visible {
-  background: #484E40;
+  background: #5E6C55;
   color: #FFFFFF;
   outline: none;
 }
 
 .btn-secondary:active {
+  border-top-color: var(--bevel-shadow);
+  border-left-color: var(--bevel-shadow);
+  border-right-color: var(--bevel-light);
+  border-bottom-color: var(--bevel-light);
   transform: translateY(1px);
 }
 
-/* HUD MINIMALISTA ESTILO SOURCE */
 .hud-layer {
   position: fixed;
   inset: 0;
@@ -583,11 +586,11 @@ kbd {
   position: absolute;
   top: 1.1rem;
   left: 1.3rem;
-  background: rgba(24, 27, 22, 0.72);
-  border-top: 1px solid rgba(188, 178, 142, 0.28);
-  border-left: 3px solid var(--valve-orange);
-  border-right: 1px solid rgba(10, 12, 9, 0.7);
-  border-bottom: 1px solid rgba(10, 12, 9, 0.7);
+  background: rgba(34, 40, 30, 0.78);
+  border-top: 1px solid var(--bevel-light);
+  border-left: 3px solid var(--valve-accent);
+  border-right: 1px solid var(--bevel-shadow);
+  border-bottom: 1px solid var(--bevel-shadow);
   padding: 0.5rem 0.85rem;
 }
 
@@ -602,7 +605,7 @@ kbd {
   margin-top: 0.2rem;
   font-size: 1rem;
   letter-spacing: 0.25em;
-  color: var(--valve-orange);
+  color: var(--valve-accent-bright);
 }
 
 .hud-timer-capsule {
@@ -610,11 +613,11 @@ kbd {
   top: 1.05rem;
   left: 50%;
   transform: translateX(-50%);
-  background: rgba(24, 27, 22, 0.78);
-  border-top: 2px solid var(--valve-orange);
-  border-left: 1px solid rgba(188, 178, 142, 0.25);
-  border-right: 1px solid rgba(10, 12, 9, 0.75);
-  border-bottom: 1px solid rgba(10, 12, 9, 0.75);
+  background: rgba(34, 40, 30, 0.82);
+  border-top: 2px solid var(--valve-accent);
+  border-left: 1px solid var(--bevel-light);
+  border-right: 1px solid var(--bevel-shadow);
+  border-bottom: 1px solid var(--bevel-shadow);
   padding: 0.42rem 1.3rem;
   text-align: center;
   font-variant-numeric: tabular-nums;
@@ -624,12 +627,14 @@ kbd {
   font-family: var(--font-mono);
   font-size: 1.8rem;
   font-weight: 700;
-  color: var(--text-valve);
+  color: var(--valve-accent-bright);
   line-height: 1.1;
+  text-shadow: 0 0 8px rgba(196, 181, 80, 0.28);
 }
 
 .hud-timer-main.overtime {
   color: var(--valve-danger);
+  text-shadow: none;
 }
 
 .hud-timer-sub {
@@ -643,7 +648,7 @@ kbd {
 }
 
 .hud-timer-sub strong {
-  color: var(--valve-orange-bright);
+  color: var(--valve-accent-bright);
 }
 
 .hud-dev-badge {
@@ -651,8 +656,8 @@ kbd {
   font-family: var(--font-mono);
   font-size: 0.66rem;
   font-weight: 700;
-  color: #161814;
-  background: var(--valve-orange);
+  color: #1D221A;
+  background: var(--valve-accent);
   padding: 0.1rem 0.4rem;
 }
 
@@ -667,27 +672,29 @@ kbd {
 
 .hud-fps-badge {
   display: inline-block;
-  background: rgba(24, 27, 22, 0.74);
-  border-top: 1px solid rgba(188, 178, 142, 0.28);
-  border-left: 1px solid rgba(188, 178, 142, 0.28);
-  border-right: 1px solid rgba(10, 12, 9, 0.75);
-  border-bottom: 1px solid rgba(10, 12, 9, 0.75);
+  background: rgba(34, 40, 30, 0.80);
+  border-top: 1px solid var(--bevel-light);
+  border-left: 1px solid var(--bevel-light);
+  border-right: 1px solid var(--bevel-shadow);
+  border-bottom: 1px solid var(--bevel-shadow);
   padding: 0.24rem 0.58rem;
   font-size: 0.76rem;
-  color: var(--valve-orange);
+  color: var(--valve-lime);
 }
 
 .hud-showpos-box {
   margin-top: 0.4rem;
-  background: rgba(16, 18, 15, 0.82);
-  border: 1px solid rgba(188, 178, 142, 0.2);
+  background: rgba(24, 29, 21, 0.86);
+  border-top: 1px solid var(--bevel-shadow);
+  border-left: 1px solid var(--bevel-shadow);
+  border-right: 1px solid var(--bevel-light);
+  border-bottom: 1px solid var(--bevel-light);
   padding: 0.42rem 0.65rem;
   font-size: 0.72rem;
   color: var(--text-valve);
   line-height: 1.42;
 }
 
-/* CROSSHAIR PUNTO BLANCO */
 .crosshair-wrap {
   position: absolute;
   top: 50%;
@@ -721,10 +728,9 @@ kbd {
 .bhop-ring.active {
   opacity: 0.95;
   transform: scale(1.15);
-  border-color: var(--valve-orange-bright);
+  border-color: var(--valve-accent-bright);
 }
 
-/* INFERIOR: RADIO SUBTÍTULOS Y VELOCÍMETRO */
 .hud-bottom-stack {
   position: absolute;
   bottom: 1.25rem;
@@ -739,11 +745,11 @@ kbd {
 
 .radio-subtitle {
   width: 100%;
-  background: rgba(20, 22, 18, 0.88);
-  border-top: 1px solid rgba(188, 178, 142, 0.28);
-  border-left: 3px solid var(--valve-orange);
-  border-right: 1px solid rgba(10, 12, 9, 0.8);
-  border-bottom: 1px solid rgba(10, 12, 9, 0.8);
+  background: rgba(34, 40, 30, 0.92);
+  border-top: 1px solid var(--bevel-light);
+  border-left: 3px solid var(--valve-accent);
+  border-right: 1px solid var(--bevel-shadow);
+  border-bottom: 1px solid var(--bevel-shadow);
   padding: 0.62rem 0.95rem;
 }
 
@@ -754,14 +760,14 @@ kbd {
   font-family: var(--font-mono);
   font-size: 0.7rem;
   letter-spacing: 0.12em;
-  color: var(--valve-orange);
+  color: var(--valve-accent-bright);
   margin-bottom: 0.22rem;
 }
 
 .radio-led {
   width: 7px;
   height: 7px;
-  background: var(--valve-orange);
+  background: var(--valve-lime);
   animation: ledBlink 0.7s infinite alternate;
 }
 
@@ -779,13 +785,13 @@ kbd {
 .interact-prompt {
   background: var(--bg-vgui-dark);
   border-top: 1px solid var(--bevel-light);
-  border-left: 2px solid var(--valve-orange);
+  border-left: 2px solid var(--valve-accent);
   border-right: 1px solid var(--bevel-shadow);
   border-bottom: 1px solid var(--bevel-shadow);
   padding: 0.35rem 0.85rem;
   font-family: var(--font-mono);
   font-size: 0.78rem;
-  color: var(--valve-orange-bright);
+  color: var(--valve-accent-bright);
 }
 
 .speedometer-wrap {
@@ -801,8 +807,8 @@ kbd {
   background: var(--bg-vgui-inset);
   border-top: 1px solid var(--bevel-shadow);
   border-left: 1px solid var(--bevel-shadow);
-  border-right: 1px solid rgba(188, 178, 142, 0.25);
-  border-bottom: 1px solid rgba(188, 178, 142, 0.25);
+  border-right: 1px solid var(--bevel-light);
+  border-bottom: 1px solid var(--bevel-light);
   padding: 1px;
   overflow: hidden;
 }
@@ -810,28 +816,27 @@ kbd {
 .speedometer-fill {
   width: 0%;
   height: 100%;
-  background: #FFFFFF;
+  background: var(--valve-lime);
   transition: width 0.06s linear, background-color 0.12s ease;
 }
 
 .speedometer-fill.bhop-cap {
-  background: var(--valve-orange);
+  background: var(--valve-accent);
 }
 
 .speedometer-fill.surf-overdrive {
-  background: var(--valve-orange-bright);
+  background: var(--valve-accent-bright);
 }
 
 .speedometer-val {
   font-family: var(--font-mono);
   font-size: 0.8rem;
   font-weight: 700;
-  color: var(--text-valve);
-  text-shadow: 1px 1px 0 #0D0E0B;
+  color: var(--valve-accent-bright);
+  text-shadow: 1px 1px 0 #141812;
   font-variant-numeric: tabular-nums;
 }
 
-/* CONFIGURACIONES */
 .settings-tabs {
   display: flex;
   flex-wrap: wrap;
@@ -842,9 +847,9 @@ kbd {
 }
 
 .tab-btn {
-  background: #2C3027;
-  border-top: 1px solid rgba(188, 178, 142, 0.25);
-  border-left: 1px solid rgba(188, 178, 142, 0.25);
+  background: #424D3B;
+  border-top: 1px solid var(--bevel-light);
+  border-left: 1px solid var(--bevel-light);
   border-right: 1px solid var(--bevel-shadow);
   border-bottom: 1px solid var(--bevel-shadow);
   color: var(--text-valve-muted);
@@ -859,15 +864,15 @@ kbd {
 .tab-btn:hover,
 .tab-btn:focus-visible {
   color: var(--text-valve);
-  background: #3B4034;
+  background: #52604A;
   outline: none;
 }
 
 .tab-btn.active {
-  color: var(--valve-orange-bright);
-  background: #4C4330;
-  border-top-color: var(--valve-orange);
-  border-left-color: var(--valve-orange);
+  color: var(--valve-accent-bright);
+  background: #5B6753;
+  border-top-color: var(--valve-accent);
+  border-left-color: var(--valve-accent);
 }
 
 .tab-panel {
@@ -888,7 +893,10 @@ kbd {
   gap: 1rem;
   padding: 0.45rem 0.65rem;
   background: var(--bg-vgui-inset);
-  border: 1px solid rgba(188, 178, 142, 0.14);
+  border-top: 1px solid var(--bevel-shadow);
+  border-left: 1px solid var(--bevel-shadow);
+  border-right: 1px solid var(--bevel-light);
+  border-bottom: 1px solid var(--bevel-light);
   font-size: 0.9rem;
 }
 
@@ -899,18 +907,18 @@ kbd {
 }
 
 .setting-control input[type="range"] {
-  accent-color: var(--valve-orange);
+  accent-color: var(--valve-accent);
   width: 150px;
   cursor: pointer;
 }
 
 .setting-control input[type="number"],
 .source-select {
-  background: #10120E;
+  background: #1C2119;
   border-top: 1px solid var(--bevel-shadow);
   border-left: 1px solid var(--bevel-shadow);
-  border-right: 1px solid rgba(188, 178, 142, 0.25);
-  border-bottom: 1px solid rgba(188, 178, 142, 0.25);
+  border-right: 1px solid var(--bevel-light);
+  border-bottom: 1px solid var(--bevel-light);
   color: var(--text-valve);
   padding: 0.3rem 0.5rem;
   font-family: var(--font-mono);
@@ -925,7 +933,7 @@ kbd {
 .setting-control input[type="checkbox"] {
   width: 18px;
   height: 18px;
-  accent-color: var(--valve-orange);
+  accent-color: var(--valve-accent);
   cursor: pointer;
 }
 
@@ -935,7 +943,7 @@ kbd {
   font-weight: 700;
   min-width: 46px;
   text-align: right;
-  color: var(--valve-orange-bright);
+  color: var(--valve-accent-bright);
   font-variant-numeric: tabular-nums;
 }
 
@@ -945,8 +953,8 @@ kbd {
   background: var(--bg-vgui-inset);
   border-top: 1px solid var(--bevel-shadow);
   border-left: 1px solid var(--bevel-shadow);
-  border-right: 1px solid rgba(188, 178, 142, 0.18);
-  border-bottom: 1px solid rgba(188, 178, 142, 0.18);
+  border-right: 1px solid var(--bevel-light);
+  border-bottom: 1px solid var(--bevel-light);
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 0.5rem 1rem;
@@ -975,7 +983,6 @@ kbd {
   border-top: 1px solid var(--border-valve);
 }
 
-/* PAUSA */
 .pause-actions {
   display: flex;
   flex-direction: column;
@@ -987,16 +994,15 @@ kbd {
   width: 100%;
   text-align: center;
   border-left-width: 1px;
-  border-color: rgba(188, 178, 142, 0.25);
+  border-color: var(--bevel-light);
 }
 
 .pause-actions .hl2-btn:hover,
 .pause-actions .hl2-btn:focus-visible {
   transform: translateY(-1px);
-  border-color: var(--valve-orange);
+  border-color: var(--valve-accent);
 }
 
-/* RESULTADOS Y MEDALLAS */
 .medal-showcase {
   display: flex;
   align-items: center;
@@ -1007,8 +1013,8 @@ kbd {
   background: var(--bg-vgui-inset);
   border-top: 1px solid var(--bevel-shadow);
   border-left: 1px solid var(--bevel-shadow);
-  border-right: 1px solid rgba(188, 178, 142, 0.22);
-  border-bottom: 1px solid rgba(188, 178, 142, 0.22);
+  border-right: 1px solid var(--bevel-light);
+  border-bottom: 1px solid var(--bevel-light);
 }
 
 .medal-emblem {
@@ -1027,24 +1033,24 @@ kbd {
 }
 
 .medal-emblem.rank-s {
-  background: #5E4B1B;
-  color: var(--valve-orange-bright);
-  border-top-color: var(--valve-orange-bright);
-  border-left-color: var(--valve-orange-bright);
+  background: #555A32;
+  color: var(--valve-accent-bright);
+  border-top-color: var(--valve-accent-bright);
+  border-left-color: var(--valve-accent-bright);
 }
 
 .medal-emblem.rank-a {
-  background: #4E3B1D;
-  color: var(--valve-orange);
+  background: #46533D;
+  color: var(--valve-accent);
 }
 
 .medal-emblem.rank-b {
-  background: #3E392C;
+  background: #3B4634;
   color: var(--text-valve);
 }
 
 .medal-emblem.rank-c {
-  background: #2E2B25;
+  background: #2D3528;
   color: var(--text-valve-muted);
 }
 
@@ -1056,7 +1062,7 @@ kbd {
   font-family: var(--font-mono);
   font-size: 0.72rem;
   font-weight: 700;
-  color: var(--valve-orange);
+  color: var(--valve-accent);
   letter-spacing: 0.14em;
 }
 
@@ -1071,8 +1077,8 @@ kbd {
   background: var(--bg-vgui-inset);
   border-top: 1px solid var(--bevel-shadow);
   border-left: 1px solid var(--bevel-shadow);
-  border-right: 1px solid rgba(188, 178, 142, 0.2);
-  border-bottom: 1px solid rgba(188, 178, 142, 0.2);
+  border-right: 1px solid var(--bevel-light);
+  border-bottom: 1px solid var(--bevel-light);
   padding: 0.6rem;
 }
 
@@ -1091,9 +1097,9 @@ kbd {
 }
 
 .new-record-banner {
-  background: rgba(255, 156, 26, 0.18);
-  border: 1px solid var(--valve-orange);
-  color: var(--valve-orange-bright);
+  background: rgba(196, 181, 80, 0.18);
+  border: 1px solid var(--valve-accent);
+  color: var(--valve-accent-bright);
   font-family: var(--font-mono);
   font-size: 0.78rem;
   font-weight: 700;
@@ -1107,7 +1113,10 @@ kbd {
   gap: 0.42rem;
   padding: 0.75rem 0.9rem;
   background: var(--bg-vgui-inset);
-  border: 1px solid rgba(188, 178, 142, 0.16);
+  border-top: 1px solid var(--bevel-shadow);
+  border-left: 1px solid var(--bevel-shadow);
+  border-right: 1px solid var(--bevel-light);
+  border-bottom: 1px solid var(--bevel-light);
   text-align: left;
   font-size: 0.86rem;
   margin-bottom: 1.2rem;
@@ -1131,11 +1140,11 @@ kbd {
   border-top: 1px solid var(--border-valve);
   font-size: 0.98rem;
   font-weight: 700;
-  color: var(--valve-orange-bright);
+  color: var(--valve-accent-bright);
 }
 
 .score-line.total strong {
-  color: var(--valve-orange-bright);
+  color: var(--valve-accent-bright);
 }
 
 .results-actions {
@@ -1145,7 +1154,6 @@ kbd {
   flex-wrap: wrap;
 }
 
-/* CONSOLA DE DESARROLLADOR VALVE */
 .dev-console {
   position: fixed;
   top: 0;
@@ -1154,7 +1162,7 @@ kbd {
   width: min(820px, 96vw);
   height: 44vh;
   z-index: 50;
-  background: #3E4237;
+  background: #4C5844;
   border-top: 2px solid var(--bevel-light);
   border-left: 2px solid var(--bevel-light);
   border-right: 2px solid var(--bevel-shadow);
@@ -1170,7 +1178,7 @@ kbd {
   justify-content: space-between;
   align-items: center;
   padding: 0.38rem 0.75rem;
-  background: #2C3027;
+  background: #3E4838;
   border-bottom: 1px solid var(--bevel-shadow);
   font-size: 0.75rem;
   font-weight: 700;
@@ -1179,7 +1187,7 @@ kbd {
 }
 
 .console-header button {
-  background: #3E4237;
+  background: #4C5844;
   border-top: 1px solid var(--bevel-light);
   border-left: 1px solid var(--bevel-light);
   border-right: 1px solid var(--bevel-shadow);
@@ -1191,7 +1199,7 @@ kbd {
 }
 
 .console-header button:hover {
-  color: var(--valve-orange-bright);
+  color: var(--valve-accent-bright);
 }
 
 .console-output {
@@ -1200,27 +1208,29 @@ kbd {
   overflow-y: auto;
   font-size: 0.8rem;
   line-height: 1.45;
-  background: #141612;
+  background: #242A20;
   color: var(--text-valve);
   border-top: 1px solid var(--bevel-shadow);
   border-left: 1px solid var(--bevel-shadow);
+  border-right: 1px solid var(--bevel-light);
+  border-bottom: 1px solid var(--bevel-light);
   user-select: text;
   white-space: pre-wrap;
 }
 
 .console-line.cmd,
 .console-output .cmd {
-  color: var(--valve-orange-bright);
+  color: var(--valve-accent-bright);
 }
 
 .console-line.warn,
 .console-output .warn {
-  color: #FF8A65;
+  color: #E57373;
 }
 
 .console-line.ok,
 .console-output .ok {
-  color: #A5D6A7;
+  color: var(--valve-lime);
 }
 
 .console-input-row {
@@ -1228,22 +1238,22 @@ kbd {
   align-items: center;
   gap: 0.45rem;
   border-top: 1px solid var(--bevel-light);
-  background: #262921;
+  background: #3E4838;
   padding: 0.38rem 0.6rem;
 }
 
 .console-prompt {
-  color: var(--valve-orange);
+  color: var(--valve-accent-bright);
   font-weight: 700;
 }
 
 #console-input {
   flex: 1;
-  background: #11130F;
+  background: #242A20;
   border-top: 1px solid var(--bevel-shadow);
   border-left: 1px solid var(--bevel-shadow);
-  border-right: 1px solid rgba(188, 178, 142, 0.22);
-  border-bottom: 1px solid rgba(188, 178, 142, 0.22);
+  border-right: 1px solid var(--bevel-light);
+  border-bottom: 1px solid var(--bevel-light);
   padding: 0.32rem 0.5rem;
   outline: none;
   color: #FFFFFF;
@@ -1253,16 +1263,16 @@ kbd {
 }
 
 #console-input:focus {
-  border-bottom-color: var(--valve-orange);
+  border-bottom-color: var(--valve-accent);
 }
 
 #btn-console-send {
-  background: #484E40;
+  background: #4C5844;
   border-top: 1px solid var(--bevel-light);
   border-left: 1px solid var(--bevel-light);
   border-right: 1px solid var(--bevel-shadow);
   border-bottom: 1px solid var(--bevel-shadow);
-  color: var(--valve-orange-bright);
+  color: var(--valve-accent-bright);
   padding: 0.3rem 0.72rem;
   font-family: var(--font-mono);
   font-size: 0.76rem;
@@ -1272,7 +1282,7 @@ kbd {
 }
 
 #btn-console-send:hover {
-  background: #5B6251;
+  background: #5E6C55;
   color: #FFFFFF;
 }
 

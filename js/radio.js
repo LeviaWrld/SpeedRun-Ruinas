@@ -62,15 +62,15 @@ export class SarcasticRadio {
     this._unlocked = false;
     this._pendingRawText = null;
 
+    this.currentLevelId = 1;
     this.playedLevelIntros = new Set();
+    this.playedLines = new Set();
     this.availableLinesByCategory = {};
     this.lastLineByCategory = {};
 
     this._ensureSubtitleHud();
     this._initVoiceSelection();
     this._bindAutoUnlock();
-
-    setTimeout(() => this.speakCategory('level1'), 250);
 
     window.testRadio = () => {
       const synth = window.speechSynthesis;
@@ -112,11 +112,11 @@ export class SarcasticRadio {
       box.className = 'hidden';
       box.style.cssText =
         'position:fixed;bottom:14%;left:50%;transform:translateX(-50%);max-width:680px;width:88%;' +
-        'background:rgba(16,12,10,0.88);border:1px solid rgba(255,179,71,0.6);border-left:4px solid #ff9800;' +
-        'padding:12px 18px;border-radius:6px;color:#fff3e0;font-family:monospace;font-size:14px;' +
+        'background:rgba(34,40,30,0.92);border:1px solid rgba(164,179,152,0.55);border-left:4px solid #C4B550;' +
+        'padding:12px 18px;border-radius:2px;color:#D8DED3;font-family:monospace;font-size:14px;' +
         'line-height:1.45;z-index:9999;pointer-events:none;box-shadow:0 8px 24px rgba(0,0,0,0.6);';
       box.innerHTML =
-        '<div style="color:#ffb74d;font-size:11px;letter-spacing:1.5px;margin-bottom:4px;">[RADIO // CANAL ENCRIPTADO]</div>' +
+        '<div style="color:#E4D678;font-size:11px;letter-spacing:1.5px;margin-bottom:4px;">[RADIO // CANAL ENCRIPTADO]</div>' +
         '<div id="radio-text"></div>';
       document.body.appendChild(box);
       this.subtitleBox = box;
@@ -187,8 +187,11 @@ export class SarcasticRadio {
   }
 
   _pickNextLine(category, pool) {
+    const unseen = pool.filter((line) => !this.playedLines.has(line));
+    if (unseen.length === 0) return null;
+
     if (!this.availableLinesByCategory[category] || this.availableLinesByCategory[category].length === 0) {
-      const freshBag = [...pool];
+      const freshBag = [...unseen];
       for (let i = freshBag.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
         [freshBag[i], freshBag[j]] = [freshBag[j], freshBag[i]];
@@ -201,15 +204,26 @@ export class SarcasticRadio {
       this.availableLinesByCategory[category] = freshBag;
     }
 
-    const chosen = this.availableLinesByCategory[category].pop();
-    this.lastLineByCategory[category] = chosen;
-    return chosen;
+    while (this.availableLinesByCategory[category].length > 0) {
+      const candidate = this.availableLinesByCategory[category].pop();
+      if (!this.playedLines.has(candidate)) {
+        this.playedLines.add(candidate);
+        this.lastLineByCategory[category] = candidate;
+        return candidate;
+      }
+    }
+
+    return null;
   }
 
   speakCategory(category, force = false) {
     const isLevelIntro = category === 'level1' || category === 'level2' || category === 'level3';
 
     if (isLevelIntro) {
+      const parsedId = Number(category.replace('level', ''));
+      if (!Number.isNaN(parsedId)) {
+        this.currentLevelId = parsedId;
+      }
       if (this.playedLevelIntros.has(category)) return;
       this.playedLevelIntros.add(category);
     } else if (!force) {
@@ -224,6 +238,8 @@ export class SarcasticRadio {
     if (!pool || pool.length === 0) return;
 
     const chosen = this._pickNextLine(category, pool);
+    if (!chosen) return;
+
     this.say(chosen);
   }
 
@@ -254,6 +270,21 @@ export class SarcasticRadio {
 
   say(rawText) {
     if (!rawText) return;
+
+    const lower = rawText.toLowerCase();
+    if (lower.includes('acueductos del trigal')) this.currentLevelId = 1;
+    else if (lower.includes('granja del observatorio')) this.currentLevelId = 2;
+    else if (lower.includes('cañón de las espigas')) this.currentLevelId = 3;
+
+    if (lower.includes('todos los pedazos') && this.currentLevelId !== 1) {
+      return;
+    }
+
+    if (!rawText.startsWith('Prueba de radio.')) {
+      if (this.playedLines.has(rawText)) return;
+      this.playedLines.add(rawText);
+    }
+
     this._ensureSubtitleHud();
     this.lastSpokenTimestamp = performance.now();
     this.speechSessionId++;
