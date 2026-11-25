@@ -81,7 +81,6 @@ export class SoundEngine {
   _setupWindAndSurfLoops() {
     const noiseBuffer = this._createNoiseBuffer(4);
 
-    // 1. Viento ambiental continuo en los trigales
     const windSrc = this.ctx.createBufferSource();
     windSrc.buffer = noiseBuffer;
     windSrc.loop = true;
@@ -99,7 +98,6 @@ export class SoundEngine {
     this.windGain.connect(this.ambGain);
     windSrc.start();
 
-    // 2. Deslizamiento continuo en rampas de Surf
     const surfSrc = this.ctx.createBufferSource();
     surfSrc.buffer = noiseBuffer;
     surfSrc.loop = true;
@@ -117,7 +115,6 @@ export class SoundEngine {
     this.surfGain.connect(this.sfxGain);
     surfSrc.start();
 
-    // 3. Ecos metálicos lejanos esporádicos de los silos oxidados
     setInterval(() => {
       if (!this.ctx || this.ctx.state !== 'running') return;
       if (Math.random() < 0.45) this._playDistantSiloCreak();
@@ -136,7 +133,7 @@ export class SoundEngine {
       this.musicEl.volume = Math.min(1, this.volumes.master * this.volumes.amb * 0.65);
       this.musicEl.play().catch(() => {});
     } catch {
-      // Espacio reservado para cuando el usuario agregue music_bgm.mp3
+      // musica no disponible, no hacer nada
     }
   }
 
@@ -164,11 +161,9 @@ export class SoundEngine {
     const now = this.ctx.currentTime;
     const speedNorm = Math.min(1, speed / 520);
 
-    // El viento en los oídos sube con la velocidad
     this.windFilter.frequency.setTargetAtTime(280 + speedNorm * 620, now, 0.08);
     this.windGain.gain.setTargetAtTime(0.12 + speedNorm * 0.16, now, 0.08);
 
-    // Roce aerodinámico y de concreto en Surf
     if (isSurfing && speed > 80) {
       this.surfFilter.frequency.setTargetAtTime(750 + speedNorm * 1100, now, 0.05);
       this.surfGain.gain.setTargetAtTime(0.08 + speedNorm * 0.18, now, 0.05);
@@ -220,7 +215,6 @@ export class SoundEngine {
     if (!this.initialized || !this.ctx) return;
     const now = this.ctx.currentTime;
 
-    // Impulso de salto
     const osc = this.ctx.createOscillator();
     const gain = this.ctx.createGain();
     osc.type = 'sine';
@@ -233,7 +227,6 @@ export class SoundEngine {
     osc.start(now);
     osc.stop(now + 0.11);
 
-    // Tono ascendente sutil al encadenar Bunny Hop
     if (bhopCombo > 0) {
       const chime = this.ctx.createOscillator();
       const cGain = this.ctx.createGain();
@@ -305,12 +298,10 @@ export class SoundEngine {
     });
   }
 
-  // Irene es muda: solo emite un ligero sonido físico breve al caer o golpearse
   playIreneHurt(type = 'fall') {
     if (!this.initialized || !this.ctx) return;
     const now = this.ctx.currentTime;
 
-    // 1. Impacto seco
     const impact = this.ctx.createOscillator();
     const impGain = this.ctx.createGain();
     impact.type = 'sine';
@@ -323,7 +314,6 @@ export class SoundEngine {
     impact.start(now);
     impact.stop(now + 0.21);
 
-    // 2. Exhalación / quejido breve no verbal de Irene
     const breath = this.ctx.createOscillator();
     const filter = this.ctx.createBiquadFilter();
     const bGain = this.ctx.createGain();

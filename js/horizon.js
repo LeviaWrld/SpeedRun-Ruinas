@@ -74,31 +74,22 @@ export class HorizonScenery {
     this._buildFoothillTrees();
   }
 
-  /**
-   * Altura procedural del terreno en coordenadas locales respecto a (0, groundY, centerZ).
-   * Mantiene el centro jugable libre y oculta el borde cuadrado de la pradera (270 m).
-   */
   _getTerrainHeight(x, z) {
     const r = Math.hypot(x, z);
 
-    // Borde interno enterrado bajo la pradera para evitar z-fighting
     if (r < 200) return -2.2;
 
-    // Colinas suaves que ya superan el nivel del suelo antes de los 270 m
     const foothillMask = smoothstep(200, 310, r);
     const foothillNoise = fbm(x * 0.0045 + 11.3, z * 0.0045 - 7.1, 4);
     const foothills = foothillMask * (8.0 + foothillNoise * 36.0);
 
-    // Cordillera principal a media y larga distancia
     const mountainMask = smoothstep(320, 760, r);
     const ridges = ridgedNoise(x * 0.0024 - 4.2, z * 0.0024 + 9.5, 4);
     const macro = fbm(x * 0.0012 + 2.1, z * 0.0012 - 3.4, 3);
 
-    // Enfatizar picos más dramáticos hacia el horizonte frontal (-Z)
     const frontEmphasis = 0.82 + 0.38 * smoothstep(0.2, -0.85, z / Math.max(r, 1.0));
     const peaks = mountainMask * (35.0 + ridges * 165.0 + macro * 55.0) * frontEmphasis;
 
-    // Transición suave de descenso en el borde exterior extremo (1250 m)
     const outerTaper = 1.0 - smoothstep(1080, 1280, r) * 0.35;
 
     const baseLift = -2.2 * (1.0 - smoothstep(198, 222, r));
@@ -126,7 +117,6 @@ export class HorizonScenery {
     let ptr = 0;
     for (let j = 0; j <= ringSegs; j++) {
       const t = j / ringSegs;
-      // Más densidad en colinas cercanas y pasos más largos hacia el horizonte
       const r = innerR + (outerR - innerR) * Math.pow(t, 1.55);
 
       for (let i = 0; i <= radialSegs; i++) {
@@ -139,7 +129,6 @@ export class HorizonScenery {
         positions[ptr * 3 + 1] = y;
         positions[ptr * 3 + 2] = z;
 
-        // Coloración por altitud y variación orgánica
         const nVar = fbm(x * 0.008, z * 0.008, 2);
         if (y < 26) {
           tmpColor.copy(cMeadow).lerp(cDryGrass, smoothstep(4, 26, y) * 0.85 + nVar * 0.15);
@@ -248,7 +237,6 @@ export class HorizonScenery {
   }
 
   _buildGoldenRiver() {
-    // Cinta serpenteante sobre el valle lejano (fuera del corredor jugable)
     const curve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(-250, 0.24, -140),
       new THREE.Vector3(-125, 0.24, -172),
@@ -274,7 +262,6 @@ export class HorizonScenery {
       const tangent = curve.getTangent(u).normalize();
       side.crossVectors(tangent, up).normalize();
 
-      // Variación orgánica del ancho del cauce
       const w = halfWidth * (0.85 + 0.3 * Math.sin(u * Math.PI * 5.0));
 
       const left = pt.clone().addScaledVector(side, -w);
@@ -382,7 +369,6 @@ export class HorizonScenery {
   }
 
   _buildFoothillTrees() {
-    // Cipreses/pinos distantes en las laderas bajas (1 solo draw call)
     const count = 320;
     const coneGeo = new THREE.ConeGeometry(1.8, 9.5, 6);
     coneGeo.translate(0, 4.75, 0);
@@ -424,7 +410,6 @@ export class HorizonScenery {
   }
 
   setLevel(levelId) {
-    // Nivel 3 tiene el fondo del cañón a y = -26; Niveles 1 y 2 a y = -3.5
     const groundY = levelId === 3 ? -26 : -3.5;
     this.group.position.set(0, groundY, this.centerZ);
   }

@@ -31,7 +31,7 @@ function createDetailedFallbackTexture(hexColor, isSky = false) {
   } else {
     ctx.fillStyle = hexColor;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
-    // Ruido granular de respaldo para evitar aspecto plástico plano
+   
     for (let i = 0; i < 900; i++) {
       ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.08)';
       ctx.fillRect(Math.random() * 128, Math.random() * 128, 3, 3);
@@ -59,14 +59,14 @@ function createWheatAlphaCutoutTexture(image) {
   const imgData = ctx.getImageData(0, 0, size, size);
   const data = imgData.data;
 
-  // Recortar siluetas de múltiples tallos y espigas para que no parezcan tarjetas rectangulares
+ 
   for (let y = 0; y < size; y++) {
-    const v = 1.0 - y / size; // 0 en la base, 1 en la punta superior
+    const v = 1.0 - y / size; 
     for (let x = 0; x < size; x++) {
       const u = x / size;
       const idx = (y * size + x) * 4;
 
-      // Generar 9 tallos ondulados por textura
+     
       const stalkWave = Math.abs(Math.sin((u * 9.0 + Math.sin(v * 4.5) * 0.14) * Math.PI));
       const thickness = (1.0 - v * 0.68) * 0.58;
       const earBulge = v > 0.55 && v < 0.94 ? Math.sin(((v - 0.55) / 0.39) * Math.PI) * 0.24 : 0;
@@ -130,7 +130,7 @@ function generatePBRMapsFromImage(image, strength = 2.8) {
         nDst[idx + 2] = ((dZ * invLen) * 0.5 + 0.5) * 255;
         nDst[idx + 3] = 255;
 
-        // Las grietas oscuras tienen mayor rugosidad; las zonas pulidas reflejan más luz
+        
         const roughVal = Math.min(255, Math.max(40, Math.round((1.0 - c * 0.55) * 235)));
         rDst[idx] = roughVal;
         rDst[idx + 1] = roughVal;

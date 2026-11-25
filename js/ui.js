@@ -104,7 +104,7 @@ export class UIManager {
       try {
         window.close();
       } catch {
-        // Algunos navegadores bloquean window.close() si no fue abierta por script
+        // Algunos navegadores bloquean window.close() 
       }
     });
 

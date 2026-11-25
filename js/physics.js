@@ -1,18 +1,17 @@
 import * as THREE from 'three';
 
-export const UNIT_SCALE = 32; // 1 metro 3D = 32 unidades Source (u/s)
-const BASE_SPEED = 250 / UNIT_SCALE; // 7.8125 m/s = 250 u/s
-const BHOP_MAX_SPEED = BASE_SPEED * 1.35; // 135% (~338 u/s)
-const SURF_MAX_SPEED = BASE_SPEED * 2.25; // 225% (~562 u/s) en rampa
-const SURF_LAUNCH_MAX_SPEED = BASE_SPEED * 2.48; // 248% (~620 u/s) pico al salir disparado
-const AIR_WISH_CAP = 30 / UNIT_SCALE; // Límite clásico Source en el aire (30 u/s)
+export const UNIT_SCALE = 32; 
+const BASE_SPEED = 250 / UNIT_SCALE; 
+const BHOP_MAX_SPEED = BASE_SPEED * 1.35; 
+const SURF_MAX_SPEED = BASE_SPEED * 2.25; 
+const SURF_LAUNCH_MAX_SPEED = BASE_SPEED * 2.48; 
+const AIR_WISH_CAP = 30 / UNIT_SCALE; 
 const AIR_ACCELERATE = 120;
 const GROUND_ACCELERATE = 14;
 const GROUND_FRICTION = 6.2;
 const STOP_SPEED = 100 / UNIT_SCALE;
 const JUMP_IMPULSE = 9.05;
 
-// Parámetros de Surf y Ergonomía
 const COYOTE_TIME = 0.11;
 const SURF_COYOTE_TIME = 0.12;
 const STEP_UP_MAX = 0.22;
@@ -22,7 +21,7 @@ export class SourcePhysicsController {
   constructor(soundEngine) {
     this.sound = soundEngine;
 
-    this.position = new THREE.Vector3(0, 1, 0); // Posición de los pies de Irene
+    this.position = new THREE.Vector3(0, 1, 0); 
     this.velocity = new THREE.Vector3(0, 0, 0);
     this.yaw = 0;
     this.pitch = 0;
@@ -42,26 +41,26 @@ export class SourcePhysicsController {
     this.lastSurfNormal = new THREE.Vector3(0, 1, 0);
     this.groundSurface = 'concrete';
 
-    // Bunny Hop, Coyote Time y Buffering
+   
     this.jumpBufferTimer = 0;
     this.coyoteTimer = 0;
     this.timeSinceLanded = 999;
     this.bhopCombo = 0;
     this.stepSoundDist = 0;
 
-    // Estado acumulado de Surf para lanzamiento limpio al salir de la rampa
+    
     this.surfTime = 0;
     this.surfPeakSpeed = 0;
     this.surfCoyoteTimer = 0;
     this.surfLaunchCooldown = 0;
 
-    // Modos de consola de desarrollador
+    
     this.godMode = false;
     this.noclip = false;
-    this.gravityUnits = 800; // Valor estándar Source
+    this.gravityUnits = 800; 
     this.savedState = null;
 
-    // Entradas activas
+    
     this.keys = {
       forward: false,
       backward: false,
@@ -70,7 +69,7 @@ export class SourcePhysicsController {
       crouch: false
     };
 
-    // Callbacks hacia el motor principal
+    
     this.onBhopPulse = null;
     this.onRelicCollected = null;
     this.onPlayerFall = null;
@@ -78,7 +77,7 @@ export class SourcePhysicsController {
     this.onLevelComplete = null;
     this.onNearValve = null;
 
-    // Vectores pre-asignados (Zero-GC)
+    
     this._forward = new THREE.Vector3();
     this._right = new THREE.Vector3();
     this._wishDir = new THREE.Vector3();
@@ -144,11 +143,11 @@ export class SourcePhysicsController {
   }
 
   requestJump() {
-    this.jumpBufferTimer = 0.11; // 110 ms jump buffer
+    this.jumpBufferTimer = 0.11; 
   }
 
   applyMouseLook(dx, dy, sensitivity = 2.0) {
-    // Misma escala de radianes por cuenta de ratón que CS:GO (m_yaw 0.022)
+    
     const sensRad = sensitivity * 0.022 * (Math.PI / 180);
     this.yaw -= dx * sensRad;
     this.pitch = THREE.MathUtils.clamp(
@@ -186,7 +185,7 @@ export class SourcePhysicsController {
       this.surfLaunchCooldown = Math.max(0, this.surfLaunchCooldown - dt);
     }
 
-    // Interpolar agachado con comprobación de techo al levantarse
+    
     let targetCrouch = this.keys.crouch ? 1 : 0;
     if (targetCrouch === 0 && this.crouchAmount > 0.1 && !this._canStandUp(levelData)) {
       targetCrouch = 1;
@@ -196,13 +195,13 @@ export class SourcePhysicsController {
     const currentHeight = THREE.MathUtils.lerp(this.standHeight, this.crouchHeight, this.crouchAmount);
     this.eyeHeight = currentHeight - 0.13;
 
-    // Modo Noclip (Consola Dev)
+    
     if (this.noclip) {
       this._stepNoclip(dt);
       return;
     }
 
-    // Sub-stepping fijo a 120 Hz para cero fallos en rampas de Surf
+    
     const fixedStep = 1 / 120;
     let remaining = Math.min(dt, 0.05);
     while (remaining > 0.00001) {
@@ -211,7 +210,7 @@ export class SourcePhysicsController {
       remaining -= subDt;
     }
 
-    // Inclinación dinámica de cámara (Camera Roll) en Air-Strafe y Surf
+    
     const moveRight = (this.keys.right ? 1 : 0) - (this.keys.left ? 1 : 0);
     let targetRoll = 0;
     if (rollEnabled) {
@@ -225,7 +224,7 @@ export class SourcePhysicsController {
     }
     this.roll = THREE.MathUtils.lerp(this.roll, targetRoll, Math.min(1, dt * 10));
 
-    // Sonidos de pasos en suelo
+   
     const horizSpeed = Math.hypot(this.velocity.x, this.velocity.z);
     if (this.grounded && !this.isSurfing && horizSpeed > 1.2) {
       this.stepSoundDist += horizSpeed * dt;
@@ -304,7 +303,7 @@ export class SourcePhysicsController {
     const maxGroundSpeed = this.isCrouching ? BASE_SPEED * 0.52 : BASE_SPEED;
     const gravity = this.gravityUnits / UNIT_SCALE;
 
-    // Actualizar temporizadores Coyote
+    
     if (this.grounded) {
       this.coyoteTimer = COYOTE_TIME;
     } else if (this.coyoteTimer > 0) {
@@ -317,7 +316,7 @@ export class SourcePhysicsController {
       this.surfCoyoteTimer = Math.max(0, this.surfCoyoteTimer - dt);
     }
 
-    // 1. Evaluar salto: normal (con Coyote Time) o lanzamiento manual desde rampa de Surf
+    
     if (this.jumpBufferTimer > 0) {
       if (this.grounded || this.coyoteTimer > 0) {
         this._executeJump();
@@ -330,7 +329,7 @@ export class SourcePhysicsController {
       }
     }
 
-    // 2. Aplicar fricción y aceleración según estado (Suelo / Surf / Aire)
+    
     if (this.grounded && !this.isSurfing) {
       this.timeSinceLanded += dt;
       if (this.timeSinceLanded > 0.16) {
@@ -341,12 +340,12 @@ export class SourcePhysicsController {
     } else if (this.isSurfing) {
       this._applySurfPhysics(dt, gravity);
     } else {
-      // Air-Strafing clásico Source (sin fricción de suelo)
+      
       this._airAccelerate(this._wishDir, AIR_WISH_CAP, AIR_ACCELERATE, dt);
       this.velocity.y -= gravity * dt;
     }
 
-    // Limitar velocidad máxima horizontal (más permisiva en vuelo tras Surf Launch)
+    
     const maxAllowedSpeed = this.isSurfing ? SURF_MAX_SPEED : SURF_LAUNCH_MAX_SPEED;
     const horizSpeed = Math.hypot(this.velocity.x, this.velocity.z);
     if (horizSpeed > maxAllowedSpeed) {
@@ -355,11 +354,11 @@ export class SourcePhysicsController {
       this.velocity.z *= scale;
     }
 
-    // 3. Integrar desplazamiento
+    
     const prevVelY = this.velocity.y;
     this.position.addScaledVector(this.velocity, dt);
 
-    // 4. Resolver colisiones continuas contra OBBs del nivel
+    
     const wasGrounded = this.grounded;
     const wasSurfing = this.isSurfing;
     this.grounded = false;
@@ -367,12 +366,12 @@ export class SourcePhysicsController {
 
     this._resolveWorldCollisions(levelData, currentHeight);
 
-    // Prioridad absoluta al suelo plano: si pisa suelo caminable, nunca entra en surf
+    
     if (this.grounded) {
       this.isSurfing = false;
     }
 
-    // 5. Seguimiento de estado Surf y lanzamiento automático al abandonar la rampa
+    
     if (this.isSurfing) {
       this.surfTime += dt;
       this.lastSurfNormal.copy(this.surfNormal);
@@ -381,7 +380,7 @@ export class SourcePhysicsController {
         this.surfPeakSpeed = currentHoriz;
       }
     } else if (wasSurfing && !this.grounded && this.surfTime > 0.12 && this.surfLaunchCooldown <= 0) {
-      // Acaba de salir del borde de la rampa: convertir momento acumulado en lanzamiento
+      
       this._executeSurfLaunch(false);
     } else if (this.grounded) {
       this.surfTime = 0;
@@ -397,25 +396,25 @@ export class SourcePhysicsController {
   }
 
   _applySurfPhysics(dt, gravity) {
-    // 1. Air-strafe completo sobre la rampa (permite acelerar girando cámara + A/D)
+   
     this._airAccelerate(this._wishDir, AIR_WISH_CAP * 1.35, AIR_ACCELERATE * 1.15, dt);
 
-    // 2. Tangente horizontal de avance a lo largo de la rampa (perpendicular a la normal)
+   
     this._surfTangent.crossVectors(this._worldUp, this.surfNormal);
     if (this._surfTangent.lengthSq() > 0.0001) {
       this._surfTangent.normalize();
 
-      // Alinear la tangente con la dirección de mirada/velocidad del jugador
+      
       const refX = Math.hypot(this.velocity.x, this.velocity.z) > 1.5 ? this.velocity.x : this._forward.x;
       const refZ = Math.hypot(this.velocity.x, this.velocity.z) > 1.5 ? this.velocity.z : this._forward.z;
       if (this._surfTangent.x * refX + this._surfTangent.z * refZ < 0) {
         this._surfTangent.negate();
       }
 
-      // Transferencia de energía gravitacional hacia adelante al deslizarse por la pendiente
+      
       const horizSpeed = Math.hypot(this.velocity.x, this.velocity.z);
       if (horizSpeed < SURF_MAX_SPEED) {
-        // Bajar mirando ligeramente hacia abajo o presionar strafe hacia la rampa acelera más
+        
         const diveBonus = THREE.MathUtils.clamp(-this.pitch * 0.65, -0.2, 0.55);
         const intoRamp = Math.max(0, -this._wishDir.dot(this.surfNormal));
         const accel = SURF_SLOPE_ACCEL * (1 + diveBonus + intoRamp * 0.55);
@@ -423,25 +422,24 @@ export class SourcePhysicsController {
       }
     }
 
-    // 3. Tallado vertical sobre la rampa usando el Pitch de la cámara
-    // Vector que apunta hacia arriba a lo largo del plano inclinado
+    
     this._surfUpSlope.copy(this._worldUp).addScaledVector(this.surfNormal, -this.surfNormal.y);
     if (this._surfUpSlope.lengthSq() > 0.0001) {
       this._surfUpSlope.normalize();
       const horizSpeed = Math.hypot(this.velocity.x, this.velocity.z);
       const speedFactor = THREE.MathUtils.clamp(horizSpeed / BASE_SPEED, 0.4, 2.2);
 
-      // Si el jugador mira hacia arriba en la rampa, convierte inercia en subida por la cara
+      
       if (this.pitch > 0.05) {
         const climbAccel = Math.min(this.pitch, 0.75) * 14.5 * speedFactor;
         this.velocity.addScaledVector(this._surfUpSlope, climbAccel * dt);
       }
     }
 
-    // 4. Gravedad reducida sobre la rampa para evitar caer como piedra antes del borde
+    
     this.velocity.y -= gravity * 0.62 * dt;
 
-    // Suavizar la velocidad de caída si ya lleva buena velocidad horizontal
+    
     const currentHoriz = Math.hypot(this.velocity.x, this.velocity.z);
     if (currentHoriz > BASE_SPEED * 0.9 && this.velocity.y < -3.2) {
       this.velocity.y = THREE.MathUtils.lerp(this.velocity.y, -3.2, Math.min(1, dt * 8));
@@ -452,7 +450,7 @@ export class SourcePhysicsController {
     const currentHoriz = Math.hypot(this.velocity.x, this.velocity.z);
     const effectiveSpeed = Math.max(currentHoriz, this.surfPeakSpeed * 0.94);
 
-    // Solo lanzar si realmente llevaba velocidad de surf
+    
     if (effectiveSpeed < BASE_SPEED * 0.55) {
       this.surfTime = 0;
       this.surfPeakSpeed = 0;
@@ -465,13 +463,13 @@ export class SourcePhysicsController {
       1
     );
 
-    // 1. Dirección horizontal de disparo: mezcla entre velocidad actual y hacia donde mira
+   
     let dirX = this.velocity.x;
     let dirZ = this.velocity.z;
     if (currentHoriz > 0.5) {
       dirX /= currentHoriz;
       dirZ /= currentHoriz;
-      // Girar ligeramente hacia la mirada para un control aéreo más intuitivo
+      
       dirX = dirX * 0.78 + this._forward.x * 0.22;
       dirZ = dirZ * 0.78 + this._forward.z * 0.22;
       const len = Math.hypot(dirX, dirZ) || 1;
@@ -482,19 +480,19 @@ export class SourcePhysicsController {
       dirZ = this._forward.z;
     }
 
-    // 2. Empuje horizontal de salida proporcional al momento acumulado
+   
     const boostMultiplier = 1.12 + speedRatio * 0.14 + (isManualJump ? 0.05 : 0);
     const targetHorizSpeed = Math.min(effectiveSpeed * boostMultiplier, SURF_LAUNCH_MAX_SPEED);
     this.velocity.x = dirX * targetHorizSpeed;
     this.velocity.z = dirZ * targetHorizSpeed;
 
-    // 3. Separación lateral sutil de la rampa si fue salto manual
+    
     if (isManualJump) {
       this.velocity.x += this.lastSurfNormal.x * 2.2;
       this.velocity.z += this.lastSurfNormal.z * 2.2;
     }
 
-    // 4. Impulso vertical potente modulado por velocidad acumulada y ángulo de cámara (pitch)
+    
     const pitchFactor = THREE.MathUtils.clamp(this.pitch, -0.35, 0.75);
     const baseLift = 6.2 + speedRatio * 5.2 + (isManualJump ? 1.4 : 0);
     const pitchLift = pitchFactor * 5.2;
@@ -502,7 +500,7 @@ export class SourcePhysicsController {
 
     this.velocity.y = Math.max(this.velocity.y, finalUp);
 
-    // Limpiar estado de surf y evitar doble disparo
+    
     this.isSurfing = false;
     this.grounded = false;
     this.jumpBufferTimer = 0;
@@ -520,7 +518,7 @@ export class SourcePhysicsController {
     if (isChained) {
       this.bhopCombo++;
       const horizSpeed = Math.hypot(this.velocity.x, this.velocity.z);
-      // Tope suave en Bunny Hop normal sin matar de golpe el momento traído de un Surf
+     
       if (horizSpeed > BHOP_MAX_SPEED && this.surfLaunchCooldown <= 0) {
         const dampedSpeed = THREE.MathUtils.lerp(horizSpeed, BHOP_MAX_SPEED, 0.45);
         const scale = dampedSpeed / horizSpeed;
@@ -589,17 +587,17 @@ export class SourcePhysicsController {
   }
 
   _resolveWorldCollisions(levelData, currentHeight) {
-    // Dos esferas (pies + torso) sobre la cápsula de Irene
+    
     const radii = [this.playerRadius, this.playerRadius * 0.92];
     const offsetsY = [this.playerRadius, currentHeight - this.playerRadius];
 
-    // 2 pasadas de resolución para evitar trabas en esquinas o uniones entre bloques
+    
     for (let iter = 0; iter < 2; iter++) {
       for (let c = 0; c < levelData.colliders.length; c++) {
         const box = levelData.colliders[c];
         if (box.active === false) continue;
 
-        // Orientación real de la cara superior del bloque (distingue rampa real de caja plana)
+        
         this._boxUp.set(0, 1, 0).applyQuaternion(box.quaternion);
         const isTiltedSurfRamp = this._boxUp.y >= 0.25 && this._boxUp.y <= 0.707;
         const isFlatWalkableBox = this._boxUp.y > 0.707;
@@ -608,10 +606,10 @@ export class SourcePhysicsController {
           const radius = radii[s];
           this._centerPos.set(this.position.x, this.position.y + offsetsY[s], this.position.z);
 
-          // Pasar centro de esfera al espacio local del OBB
+          
           this._localPos.subVectors(this._centerPos, box.center).applyQuaternion(box.invQuaternion);
 
-          // Punto más cercano dentro de la caja
+          
           this._closestLocal.set(
             THREE.MathUtils.clamp(this._localPos.x, -box.halfExtents.x, box.halfExtents.x),
             THREE.MathUtils.clamp(this._localPos.y, -box.halfExtents.y, box.halfExtents.y),
@@ -629,7 +627,7 @@ export class SourcePhysicsController {
               this._worldNormal.copy(this._localDelta).divideScalar(dist).applyQuaternion(box.quaternion);
               penetration = radius - dist;
             } else {
-              // El centro quedó dentro del OBB: expulsar por el eje de mínima penetración
+              
               const dx = box.halfExtents.x - Math.abs(this._localPos.x);
               const dy = box.halfExtents.y - Math.abs(this._localPos.y);
               const dz = box.halfExtents.z - Math.abs(this._localPos.z);
@@ -646,7 +644,7 @@ export class SourcePhysicsController {
               }
             }
 
-            // Paso suave sobre bordes/escalones pequeños en plataformas planas (evita trabas)
+            
             if (
               s === 0 &&
               isFlatWalkableBox &&
@@ -668,9 +666,9 @@ export class SourcePhysicsController {
 
             this.position.addScaledVector(this._worldNormal, penetration);
 
-            // Clasificar superficie evitando falsos "surf" en bordes de cajas planas
+            
             if (this._worldNormal.y > 0.707) {
-              // Suelo caminable (< 45°)
+              
               this.grounded = true;
               this.groundNormal.copy(this._worldNormal);
               this.groundSurface = box.surface || 'concrete';
@@ -681,12 +679,12 @@ export class SourcePhysicsController {
               this._worldNormal.y >= 0.25 &&
               this._localDelta.y >= -0.05
             ) {
-              // Rampa de Surf real (45° a 75.5°): usar la normal limpia de la rampa
+              
               this.isSurfing = true;
               this.surfNormal.copy(this._boxUp);
               this._clipVelocity(this.surfNormal);
             } else {
-              // Pared, techo o borde vertical de plataforma plana
+              
               this._clipVelocity(this._worldNormal);
             }
           }
@@ -698,7 +696,7 @@ export class SourcePhysicsController {
   _checkTriggers(levelData, currentHeight) {
     const playerMidY = this.position.y + currentHeight * 0.5;
 
-    // 1. Caída al abismo
+    
     if (this.position.y < levelData.fallY) {
       if (this.godMode) {
         this.position.y = levelData.fallY + 2;
@@ -709,7 +707,7 @@ export class SourcePhysicsController {
       }
     }
 
-    // 2. Placas de Impulso (Nivel 2)
+    
     if (levelData.jumpPads) {
       for (const pad of levelData.jumpPads) {
         const dx = this.position.x - pad.position.x;
@@ -729,7 +727,7 @@ export class SourcePhysicsController {
       }
     }
 
-    // 3. Péndulos Oxidados (Nivel 3)
+    
     if (levelData.pendulums && !this.godMode) {
       for (const pend of levelData.pendulums) {
         const bobPos = pend.bobWorldPos;
@@ -749,7 +747,7 @@ export class SourcePhysicsController {
       }
     }
 
-    // 4. Reliquias Solares
+    
     if (levelData.relics) {
       for (const relic of levelData.relics) {
         if (relic.collected) continue;
@@ -764,7 +762,7 @@ export class SourcePhysicsController {
       }
     }
 
-    // 5. Proximidad a la Válvula Roja Secreta (Nivel 2)
+   
     if (levelData.valve && this.onNearValve) {
       const dValve = this.position.distanceTo(levelData.valve.position);
       this.onNearValve(dValve < 2.6 && !levelData.valve.activated);
@@ -772,7 +770,7 @@ export class SourcePhysicsController {
       this.onNearValve(false);
     }
 
-    // 6. Monolito de Meta
+    
     if (levelData.finishPos) {
       const dx = Math.abs(this.position.x - levelData.finishPos.x);
       const dy = Math.abs(playerMidY - levelData.finishPos.y);

@@ -69,10 +69,10 @@ export class SarcasticRadio {
     this._initVoiceSelection();
     this._bindAutoUnlock();
 
-    // Disparar diálogo inicial del nivel 1 nada más empezar
+    
     setTimeout(() => this.speakCategory('level1'), 250);
 
-    // Atajo de diagnóstico desde la consola (F12 -> testRadio())
+    
     window.testRadio = () => {
       const synth = window.speechSynthesis;
       const voices = synth ? synth.getVoices() : [];
@@ -269,7 +269,7 @@ export class SarcasticRadio {
       this._pickVoice();
     }
 
-    // Si aún no hubo clic/tecla del usuario, guardar la frase para reproducirla en cuanto interactúe
+    
     if (!this._unlocked) {
       this._pendingRawText = rawText;
     }
@@ -367,7 +367,7 @@ export class SarcasticRadio {
             return;
           }
           if (!this._unlocked) {
-            // Bloqueado en silencio por política de autoplay: esperar al primer gesto
+            
             this._pendingRawText = rawText;
             return;
           }

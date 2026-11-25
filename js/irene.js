@@ -1,11 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-/**
- * Genera textura UV de 1024x1024 para la cabeza de Irene combinando su textura
- * de piel pálida con pecas sutiles, imperfecciones naturales y ojos azules.
- * En SphereGeometry de Three.js, el frente (+Z) está en u = 0.25 (x = 256px).
- */
+
 function createDetailedFaceTexture(baseSkinTex) {
   const w = 1024;
   const h = 1024;
@@ -14,7 +10,6 @@ function createDetailedFaceTexture(baseSkinTex) {
   canvas.height = h;
   const ctx = canvas.getContext('2d');
 
-  // 1. Base de piel pálida + integración completa de la textura externa irene_skin
   ctx.fillStyle = '#f4ded0';
   ctx.fillRect(0, 0, w, h);
 
@@ -28,7 +23,6 @@ function createDetailedFaceTexture(baseSkinTex) {
   const faceCenterX = w * 0.25; // 256px (+Z)
   const eyeY = h * 0.485;       // 496px
 
-  // Iluminación suave y variación tonal pálida en rostro y cuello
   const ambientGrad = ctx.createRadialGradient(faceCenterX, eyeY + 18, 28, faceCenterX, eyeY + 18, 215);
   ambientGrad.addColorStop(0, 'rgba(255, 243, 235, 0.36)');
   ambientGrad.addColorStop(0.65, 'rgba(242, 208, 190, 0.14)');
@@ -36,7 +30,6 @@ function createDetailedFaceTexture(baseSkinTex) {
   ctx.fillStyle = ambientGrad;
   ctx.fillRect(0, 0, w, h);
 
-  // 2. Rubor tenue en pómulos y puente nasal
   const drawBlush = (bx, by, rx, ry, alpha) => {
     ctx.save();
     ctx.translate(bx, by);
@@ -54,7 +47,6 @@ function createDetailedFaceTexture(baseSkinTex) {
   drawBlush(faceCenterX + 36, eyeY + 32, 23, 12, 0.24);
   drawBlush(faceCenterX, eyeY + 25, 11, 7, 0.14);
 
-  // 3. Pecas ligeras e imperfecciones naturales sobre nariz y mejillas
   const freckles = [
     [-34, 24, 1.3], [-28, 28, 1.0], [-40, 29, 1.1], [-22, 23, 0.9], [-31, 34, 1.2],
     [-44, 25, 0.9], [-16, 26, 1.0], [-25, 31, 0.8], [-37, 21, 1.1], [-19, 30, 0.9],
@@ -69,24 +61,20 @@ function createDetailedFaceTexture(baseSkinTex) {
     ctx.fill();
   });
 
-  // Pequeño lunar natural bajo el pómulo izquierdo
   ctx.fillStyle = 'rgba(115, 72, 56, 0.55)';
   ctx.beginPath();
   ctx.arc(faceCenterX - 42, eyeY + 41, 1.6, 0, Math.PI * 2);
   ctx.fill();
 
-  // 4. Ojos azules expresivos de alta definición
   const drawBlueEye = (cx, cy, dir) => {
     ctx.save();
     ctx.translate(cx, cy);
 
-    // Sombra suave del párpado superior
     ctx.fillStyle = 'rgba(148, 104, 92, 0.28)';
     ctx.beginPath();
     ctx.ellipse(0, -4, 22, 13, dir * -0.06, 0, Math.PI * 2);
     ctx.fill();
 
-    // Esclerótica
     ctx.beginPath();
     ctx.moveTo(-20, 1);
     ctx.quadraticCurveTo(0, -15, 20, 2);
@@ -103,7 +91,6 @@ function createDetailedFaceTexture(baseSkinTex) {
     ctx.save();
     ctx.clip();
 
-    // Iris azul zafiro / azul hielo luminoso
     const irisX = dir * -1.1;
     const irisY = 0.5;
     const irisR = 10.4;
@@ -117,20 +104,17 @@ function createDetailedFaceTexture(baseSkinTex) {
     ctx.arc(irisX, irisY, irisR, 0, Math.PI * 2);
     ctx.fill();
 
-    // Anillo interior celeste alrededor de la pupila
     ctx.strokeStyle = 'rgba(186, 230, 255, 0.72)';
     ctx.lineWidth = 1.4;
     ctx.beginPath();
     ctx.arc(irisX, irisY, 5.3, 0, Math.PI * 2);
     ctx.stroke();
 
-    // Pupila
     ctx.fillStyle = '#0d111a';
     ctx.beginPath();
     ctx.arc(irisX, irisY, 4.2, 0, Math.PI * 2);
     ctx.fill();
 
-    // Brillos especulares
     ctx.fillStyle = '#ffffff';
     ctx.beginPath();
     ctx.arc(irisX - 3.2, irisY - 3.4, 2.4, 0, Math.PI * 2);
@@ -143,7 +127,6 @@ function createDetailedFaceTexture(baseSkinTex) {
 
     ctx.restore();
 
-    // Delineado superior y pestañas
     ctx.strokeStyle = '#261c1a';
     ctx.lineWidth = 3.1;
     ctx.lineCap = 'round';
@@ -176,7 +159,6 @@ function createDetailedFaceTexture(baseSkinTex) {
   drawBlueEye(faceCenterX - 27, eyeY, -1);
   drawBlueEye(faceCenterX + 27, eyeY, 1);
 
-  // 5. Cejas rubias ceniza arqueadas
   const drawEyebrow = (bx, by, dir) => {
     ctx.save();
     ctx.strokeStyle = '#9c7944';
@@ -191,7 +173,6 @@ function createDetailedFaceTexture(baseSkinTex) {
   drawEyebrow(faceCenterX - 27, eyeY - 19, -1);
   drawEyebrow(faceCenterX + 27, eyeY - 19, 1);
 
-  // 6. Puente y punta de nariz
   const noseY = eyeY + 32;
   const noseGrad = ctx.createRadialGradient(faceCenterX, noseY, 1, faceCenterX, noseY, 13);
   noseGrad.addColorStop(0, 'rgba(255, 246, 240, 0.58)');
@@ -208,7 +189,6 @@ function createDetailedFaceTexture(baseSkinTex) {
   ctx.ellipse(faceCenterX + 5, noseY + 4, 2.2, 1.1, -0.2, 0, Math.PI * 2);
   ctx.fill();
 
-  // 7. Labios rosados naturales
   const mouthY = eyeY + 60;
   ctx.fillStyle = '#cf7f78';
   ctx.beginPath();
@@ -246,9 +226,7 @@ function createDetailedFaceTexture(baseSkinTex) {
   return tex;
 }
 
-/**
- * Genera textura de hebras de cabello rubio corto sedoso con transparencia en puntas (512x1024)
- */
+
 function createHairStrandTexture(baseHairTex) {
   const w = 512;
   const h = 1024;
@@ -257,7 +235,6 @@ function createHairStrandTexture(baseHairTex) {
   canvas.height = h;
   const ctx = canvas.getContext('2d');
 
-  // Gradiente base rubio claro / dorado ceniza
   const baseGrad = ctx.createLinearGradient(0, 0, 0, h);
   baseGrad.addColorStop(0, '#b58d46');
   baseGrad.addColorStop(0.28, '#e3be68');
@@ -488,7 +465,6 @@ export class IreneCharacter {
     const hairStrandTex = createHairStrandTexture(this.textureBank.textures.hair);
     const coatDetailTex = createDetailedCoatTextures(this.textureBank.textures.coat);
 
-    // Rostro con piel pálida, pecas, imperfecciones sutiles y ojos azules
     this.faceMat = new THREE.MeshPhysicalMaterial({
       map: faceTex,
       roughness: 0.55,
@@ -498,7 +474,6 @@ export class IreneCharacter {
       sheenColor: new THREE.Color('#ffd0c2')
     });
 
-    // Piel pálida unificada para cuello, orejas, manos y dedos
     this.bodySkinMat = new THREE.MeshPhysicalMaterial({
       map: this.textureBank.textures.skin,
       color: new THREE.Color('#f7e4d7'),
@@ -509,7 +484,6 @@ export class IreneCharacter {
       sheenColor: new THREE.Color('#ffd0c2')
     });
 
-    // Cabello rubio claro en láminas sedosas
     this.hairCardMat = new THREE.MeshPhysicalMaterial({
       map: hairStrandTex,
       alphaTest: 0.32,
@@ -579,7 +553,6 @@ export class IreneCharacter {
     this.faceFillLight.position.set(0.28, 1.62, 0.72);
     this.thirdPersonRoot.add(this.faceFillLight);
 
-    // --- 1. TORSO ESCULPIDO Y ABRIGO TÁCTICO ---
     this.torsoPivot = new THREE.Group();
     this.torsoPivot.position.set(0, 0.93, 0);
 
@@ -699,7 +672,6 @@ export class IreneCharacter {
 
     this.torsoPivot.add(this.coatLeftTail, this.coatRightTail, this.coatBackTail);
 
-    // --- 2. CUELLO, CABEZA UV ESCULPIDA Y CORTE BOB RUBIO CORTO EN CAPAS ---
     const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.044, 0.09, 20), this.bodySkinMat);
     neck.position.set(0, 0.51, 0.005);
     this.torsoPivot.add(neck);
@@ -718,7 +690,6 @@ export class IreneCharacter {
       this.headPivot.add(ear);
     });
 
-    // Casquete superior del cabello rubio claro
     const hairCrownMat = new THREE.MeshPhysicalMaterial({
       map: this.textureBank.textures.hair,
       color: new THREE.Color('#f7df94'),
@@ -737,7 +708,6 @@ export class IreneCharacter {
     hairCrown.castShadow = true;
     this.headPivot.add(hairCrown);
 
-    // Flequillo corto desfilado sobre la frente
     const frontBangs = [
       {
         pts: [
@@ -776,10 +746,9 @@ export class IreneCharacter {
       this.headPivot.add(card);
     });
 
-    // Corte Bob corto en capas alrededor de mejillas, orejas y nuca (sin coleta larga)
     this.shortHairGroup = new THREE.Group();
     const bobLayers = [
-      // Mechones laterales delanteros a la altura de la mandíbula
+      
       {
         pts: [
           new THREE.Vector3(-0.065, 0.095, 0.025),
@@ -800,7 +769,7 @@ export class IreneCharacter {
         wb: 0.066,
         wt: 0.007
       },
-      // Capas laterales medias cubriendo orejas hasta la línea del mentón
+
       {
         pts: [
           new THREE.Vector3(-0.062, 0.098, -0.015),
@@ -821,7 +790,7 @@ export class IreneCharacter {
         wb: 0.078,
         wt: 0.009
       },
-      // Capas posteriores del corte bob corto redondeado en la nuca
+
       {
         pts: [
           new THREE.Vector3(-0.052, 0.095, -0.058),
@@ -885,14 +854,14 @@ export class IreneCharacter {
     this.headPivot.add(this.shortHairGroup);
     this.torsoPivot.add(this.headPivot);
 
-    // --- 3. BRAZOS SUAVIZADOS Y GUANTES TÁCTICOS ---
+   
     this.leftArmPivot = this._createArmRig(-1, false);
     this.rightArmPivot = this._createArmRig(1, true);
     this.torsoPivot.add(this.leftArmPivot.root, this.rightArmPivot.root);
 
     this.thirdPersonRoot.add(this.torsoPivot);
 
-    // --- 4. PIERNAS ESCULPIDAS Y BOTAS DE COMBATE ---
+    
     this.leftLegPivot = this._createLegRig(-1);
     this.rightLegPivot = this._createLegRig(1);
     this.thirdPersonRoot.add(this.leftLegPivot.root, this.rightLegPivot.root);
