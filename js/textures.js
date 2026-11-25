@@ -1,36 +1,42 @@
 import * as THREE from 'three';
 
 const TEXTURE_MANIFEST = [
-  { key: 'grass', file: 'grass_meadow.jpg', repeat: [18, 18], srgb: true, fallback: '#4e6b32' },
-  { key: 'wheat', file: 'wheat_field.jpg', repeat: [1, 1], srgb: true, fallback: '#d49b35' },
-  { key: 'concrete', file: 'weathered_concrete.jpg', repeat: [4, 4], srgb: true, fallback: '#8c8881' },
-  { key: 'metal', file: 'rusted_metal.jpg', repeat: [3, 3], srgb: true, fallback: '#5e493a' },
-  { key: 'coat', file: 'irene_coat_fabric.jpg', repeat: [2, 2], srgb: true, fallback: '#36332e' },
-  { key: 'pants', file: 'cream_pants.jpg', repeat: [2, 2], srgb: true, fallback: '#d6c7ae' },
-  { key: 'gloves', file: 'gloves_tactical.jpg', repeat: [2, 2], srgb: true, fallback: '#222224' },
-  { key: 'knife', file: 'knife_steel.jpg', repeat: [1, 1], srgb: true, fallback: '#aeb6bf' },
-  { key: 'skybox', file: 'skybox_golden_hour.jpg', repeat: [1, 1], srgb: true, sky: true, fallback: '#e88d2a' },
-  { key: 'hair', file: 'irene_hair_blonde.jpg', repeat: [1, 1], srgb: true, fallback: '#dbb468' },
-  { key: 'skin', file: 'irene_skin.jpg', repeat: [1, 1], srgb: true, fallback: '#e2b293' }
+  { key: 'grass', base: 'grass_meadow', repeat: [150, 150], srgb: true, fallback: '#4e6b32' },
+  { key: 'wheat', base: 'wheat_field', repeat: [1, 1], srgb: true, alphaStalks: true, fallback: '#d49b35' },
+  { key: 'concrete', base: 'weathered_concrete', repeat: [1, 1], srgb: true, fallback: '#8c8881' },
+  { key: 'metal', base: 'rusted_metal', repeat: [1, 1], srgb: true, fallback: '#5e493a' },
+  { key: 'coat', base: 'irene_coat_fabric', repeat: [2, 2], srgb: true, fallback: '#36332e' },
+  { key: 'pants', base: 'cream_pants', repeat: [2, 2], srgb: true, fallback: '#d6c7ae' },
+  { key: 'gloves', base: 'gloves_tactical', repeat: [2, 2], srgb: true, fallback: '#222224' },
+  { key: 'knife', base: 'knife_steel', repeat: [1, 1], srgb: true, fallback: '#aeb6bf' },
+  { key: 'skybox', base: 'skybox_golden_hour', repeat: [1, 1], srgb: true, sky: true, fallback: '#e88d2a' },
+  { key: 'hair', base: 'irene_hair_blonde', repeat: [1, 1], srgb: true, fallback: '#dbb468' },
+  { key: 'skin', base: 'irene_skin', repeat: [1, 1], srgb: true, fallback: '#e2b293' }
 ];
 
-function createFallbackTexture(hexColor, isSky = false) {
+function createDetailedFallbackTexture(hexColor, isSky = false) {
   const canvas = document.createElement('canvas');
-  canvas.width = isSky ? 64 : 16;
-  canvas.height = isSky ? 32 : 16;
+  canvas.width = isSky ? 256 : 128;
+  canvas.height = isSky ? 128 : 128;
   const ctx = canvas.getContext('2d');
 
   if (isSky) {
     const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
-    grad.addColorStop(0, '#5a3928');
-    grad.addColorStop(0.55, '#e88d2a');
-    grad.addColorStop(0.75, '#ffd180');
+    grad.addColorStop(0, '#4f2f1e');
+    grad.addColorStop(0.52, '#e88d2a');
+    grad.addColorStop(0.74, '#ffd180');
     grad.addColorStop(1, '#3b2112');
     ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
   } else {
     ctx.fillStyle = hexColor;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    // Ruido granular de respaldo para evitar aspecto plástico plano
+    for (let i = 0; i < 900; i++) {
+      ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.08)';
+      ctx.fillRect(Math.random() * 128, Math.random() * 128, 3, 3);
+    }
   }
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -42,9 +48,45 @@ function createFallbackTexture(hexColor, isSky = false) {
   return tex;
 }
 
-function generateNormalMapFromImage(image, strength = 2.2) {
+function createWheatAlphaCutoutTexture(image) {
+  const size = 512;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(image, 0, 0, size, size);
+
+  const imgData = ctx.getImageData(0, 0, size, size);
+  const data = imgData.data;
+
+  // Recortar siluetas de múltiples tallos y espigas para que no parezcan tarjetas rectangulares
+  for (let y = 0; y < size; y++) {
+    const v = 1.0 - y / size; // 0 en la base, 1 en la punta superior
+    for (let x = 0; x < size; x++) {
+      const u = x / size;
+      const idx = (y * size + x) * 4;
+
+      // Generar 9 tallos ondulados por textura
+      const stalkWave = Math.abs(Math.sin((u * 9.0 + Math.sin(v * 4.5) * 0.14) * Math.PI));
+      const thickness = (1.0 - v * 0.68) * 0.58;
+      const earBulge = v > 0.55 && v < 0.94 ? Math.sin(((v - 0.55) / 0.39) * Math.PI) * 0.24 : 0;
+
+      const insideStalk = stalkWave < thickness + earBulge;
+      data[idx + 3] = insideStalk ? 255 : 0;
+    }
+  }
+
+  ctx.putImageData(imgData, 0, 0);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  return tex;
+}
+
+function generatePBRMapsFromImage(image, strength = 2.8) {
   try {
-    const size = 256;
+    const size = 512;
     const canvas = document.createElement('canvas');
     canvas.width = size;
     canvas.height = size;
@@ -52,8 +94,10 @@ function generateNormalMapFromImage(image, strength = 2.2) {
     ctx.drawImage(image, 0, 0, size, size);
 
     const src = ctx.getImageData(0, 0, size, size).data;
-    const dstImg = ctx.createImageData(size, size);
-    const dst = dstImg.data;
+    const normImg = ctx.createImageData(size, size);
+    const roughImg = ctx.createImageData(size, size);
+    const nDst = normImg.data;
+    const rDst = roughImg.data;
 
     const lum = (x, y) => {
       const wx = (x + size) % size;
@@ -68,6 +112,7 @@ function generateNormalMapFromImage(image, strength = 2.2) {
         const t = lum(x, y - 1);
         const tr = lum(x + 1, y - 1);
         const l = lum(x - 1, y);
+        const c = lum(x, y);
         const r = lum(x + 1, y);
         const bl = lum(x - 1, y + 1);
         const b = lum(x, y + 1);
@@ -79,21 +124,67 @@ function generateNormalMapFromImage(image, strength = 2.2) {
 
         const invLen = 1.0 / Math.hypot(dX, dY, dZ);
         const idx = (y * size + x) * 4;
-        dst[idx] = ((-dX * invLen) * 0.5 + 0.5) * 255;
-        dst[idx + 1] = ((-dY * invLen) * 0.5 + 0.5) * 255;
-        dst[idx + 2] = ((dZ * invLen) * 0.5 + 0.5) * 255;
-        dst[idx + 3] = 255;
+
+        nDst[idx] = ((-dX * invLen) * 0.5 + 0.5) * 255;
+        nDst[idx + 1] = ((-dY * invLen) * 0.5 + 0.5) * 255;
+        nDst[idx + 2] = ((dZ * invLen) * 0.5 + 0.5) * 255;
+        nDst[idx + 3] = 255;
+
+        // Las grietas oscuras tienen mayor rugosidad; las zonas pulidas reflejan más luz
+        const roughVal = Math.min(255, Math.max(40, Math.round((1.0 - c * 0.55) * 235)));
+        rDst[idx] = roughVal;
+        rDst[idx + 1] = roughVal;
+        rDst[idx + 2] = roughVal;
+        rDst[idx + 3] = 255;
       }
     }
 
-    ctx.putImageData(dstImg, 0, 0);
+    ctx.putImageData(normImg, 0, 0);
     const normalTex = new THREE.CanvasTexture(canvas);
     normalTex.wrapS = THREE.RepeatWrapping;
     normalTex.wrapT = THREE.RepeatWrapping;
-    return normalTex;
+
+    const rCanvas = document.createElement('canvas');
+    rCanvas.width = size;
+    rCanvas.height = size;
+    rCanvas.getContext('2d').putImageData(roughImg, 0, 0);
+    const roughTex = new THREE.CanvasTexture(rCanvas);
+    roughTex.wrapS = THREE.RepeatWrapping;
+    roughTex.wrapT = THREE.RepeatWrapping;
+
+    return { normalTex, roughTex };
   } catch {
-    return null;
+    return { normalTex: null, roughTex: null };
   }
+}
+
+function loadImageWithFlexibleExtension(baseName) {
+  const candidates = [
+    `./assets/textures/${baseName}.jpg`,
+    `./assets/textures/${baseName}.jpeg`,
+    `./assets/textures/${baseName}.png`,
+    `./assets/textures/${baseName}.webp`,
+    `./assets/textures/${baseName}.jpg.jpeg`,
+    `./assets/textures/${baseName}.jpg.png`,
+    `./assets/textures/${baseName}.jpg.webp`
+  ];
+
+  return new Promise((resolve) => {
+    let idx = 0;
+    const tryNext = () => {
+      if (idx >= candidates.length) {
+        resolve(null);
+        return;
+      }
+      const url = candidates[idx++];
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => resolve({ img, url });
+      img.onerror = () => tryNext();
+      img.src = url;
+    };
+    tryNext();
+  });
 }
 
 export class TextureBank {
@@ -101,56 +192,66 @@ export class TextureBank {
     this.maxAnisotropy = Math.min(16, renderer.capabilities.getMaxAnisotropy());
     this.textures = {};
     this.normals = {};
+    this.roughnessMaps = {};
     this.materials = {};
+    this.loadReport = { loaded: [], fallback: [] };
   }
 
   async loadAll(onProgress = () => {}) {
-    const loader = new THREE.TextureLoader();
-    let loaded = 0;
+    let completed = 0;
     const total = TEXTURE_MANIFEST.length;
 
-    const tasks = TEXTURE_MANIFEST.map((item) => {
-      return new Promise((resolve) => {
-        const url = `./assets/textures/${item.file}`;
-        loader.load(
-          url,
-          (tex) => {
-            if (item.srgb) tex.colorSpace = THREE.SRGBColorSpace;
-            if (item.sky) {
-              tex.mapping = THREE.EquirectangularReflectionMapping;
-            } else {
-              tex.wrapS = THREE.RepeatWrapping;
-              tex.wrapT = THREE.RepeatWrapping;
-              tex.repeat.set(item.repeat[0], item.repeat[1]);
-              tex.anisotropy = this.maxAnisotropy;
-            }
-            this.textures[item.key] = tex;
+    const tasks = TEXTURE_MANIFEST.map(async (item) => {
+      const found = await loadImageWithFlexibleExtension(item.base);
 
-            if (!item.sky && item.key !== 'skin' && item.key !== 'wheat' && tex.image) {
-              const norm = generateNormalMapFromImage(
-                tex.image,
-                item.key === 'concrete' || item.key === 'metal' ? 2.6 : 1.4
-              );
-              if (norm) {
-                norm.repeat.set(item.repeat[0], item.repeat[1]);
-                norm.anisotropy = this.maxAnisotropy;
-                this.normals[item.key] = norm;
-              }
-            }
+      if (found) {
+        this.loadReport.loaded.push(found.url.replace('./assets/textures/', ''));
+        let tex;
 
-            loaded++;
-            onProgress(Math.round((loaded / total) * 100), `Textura cargada: ${item.file}`);
-            resolve();
-          },
-          undefined,
-          () => {
-            this.textures[item.key] = createFallbackTexture(item.fallback, Boolean(item.sky));
-            loaded++;
-            onProgress(Math.round((loaded / total) * 100), `Respaldo activo: ${item.file}`);
-            resolve();
+        if (item.alphaStalks) {
+          tex = createWheatAlphaCutoutTexture(found.img);
+        } else {
+          tex = new THREE.Texture(found.img);
+          tex.needsUpdate = true;
+        }
+
+        if (item.srgb) tex.colorSpace = THREE.SRGBColorSpace;
+
+        if (item.sky) {
+          tex.mapping = THREE.EquirectangularReflectionMapping;
+        } else {
+          tex.wrapS = THREE.RepeatWrapping;
+          if (!item.alphaStalks) tex.wrapT = THREE.RepeatWrapping;
+          tex.repeat.set(item.repeat[0], item.repeat[1]);
+          tex.anisotropy = this.maxAnisotropy;
+        }
+
+        this.textures[item.key] = tex;
+
+        if (!item.sky && !item.alphaStalks && item.key !== 'skin') {
+          const strength = item.key === 'concrete' || item.key === 'metal' ? 3.2 : 1.7;
+          const { normalTex, roughTex } = generatePBRMapsFromImage(found.img, strength);
+          if (normalTex) {
+            normalTex.repeat.set(item.repeat[0], item.repeat[1]);
+            normalTex.anisotropy = this.maxAnisotropy;
+            this.normals[item.key] = normalTex;
           }
-        );
-      });
+          if (roughTex) {
+            roughTex.repeat.set(item.repeat[0], item.repeat[1]);
+            roughTex.anisotropy = this.maxAnisotropy;
+            this.roughnessMaps[item.key] = roughTex;
+          }
+        }
+      } else {
+        this.loadReport.fallback.push(`${item.base}.jpg`);
+        this.textures[item.key] = createDetailedFallbackTexture(item.fallback, Boolean(item.sky));
+      }
+
+      completed++;
+      onProgress(
+        Math.round((completed / total) * 100),
+        found ? `Textura aplicada: ${item.base}` : `Buscando ${item.base}...`
+      );
     });
 
     await Promise.all(tasks);
@@ -162,7 +263,8 @@ export class TextureBank {
     this.materials.grass = new THREE.MeshStandardMaterial({
       map: this.textures.grass,
       normalMap: this.normals.grass || null,
-      normalScale: new THREE.Vector2(0.7, 0.7),
+      normalScale: new THREE.Vector2(0.85, 0.85),
+      roughnessMap: this.roughnessMaps.grass || null,
       roughness: 0.92,
       metalness: 0.02
     });
@@ -170,71 +272,78 @@ export class TextureBank {
     this.materials.concrete = new THREE.MeshStandardMaterial({
       map: this.textures.concrete,
       normalMap: this.normals.concrete || null,
-      normalScale: new THREE.Vector2(1.1, 1.1),
-      roughness: 0.84,
+      normalScale: new THREE.Vector2(1.35, 1.35),
+      roughnessMap: this.roughnessMaps.concrete || null,
+      roughness: 0.86,
       metalness: 0.06
     });
 
     this.materials.surfConcrete = new THREE.MeshStandardMaterial({
       map: this.textures.concrete,
       normalMap: this.normals.concrete || null,
-      normalScale: new THREE.Vector2(0.85, 0.85),
-      color: new THREE.Color('#e8dfd1'),
-      roughness: 0.62,
-      metalness: 0.14
+      normalScale: new THREE.Vector2(1.1, 1.1),
+      roughnessMap: this.roughnessMaps.concrete || null,
+      color: new THREE.Color('#f0e5d5'),
+      roughness: 0.58,
+      metalness: 0.16
     });
 
     this.materials.metal = new THREE.MeshStandardMaterial({
       map: this.textures.metal,
       normalMap: this.normals.metal || null,
-      normalScale: new THREE.Vector2(1.2, 1.2),
-      roughness: 0.58,
-      metalness: 0.72
+      normalScale: new THREE.Vector2(1.45, 1.45),
+      roughnessMap: this.roughnessMaps.metal || null,
+      roughness: 0.54,
+      metalness: 0.78
     });
 
     this.materials.coat = new THREE.MeshStandardMaterial({
       map: this.textures.coat,
       normalMap: this.normals.coat || null,
-      normalScale: new THREE.Vector2(0.9, 0.9),
-      roughness: 0.76,
-      metalness: 0.12
+      normalScale: new THREE.Vector2(1.15, 1.15),
+      roughnessMap: this.roughnessMaps.coat || null,
+      roughness: 0.78,
+      metalness: 0.14
     });
 
     this.materials.pants = new THREE.MeshStandardMaterial({
       map: this.textures.pants,
       normalMap: this.normals.pants || null,
-      normalScale: new THREE.Vector2(0.6, 0.6),
-      roughness: 0.86,
+      normalScale: new THREE.Vector2(0.85, 0.85),
+      roughnessMap: this.roughnessMaps.pants || null,
+      roughness: 0.88,
       metalness: 0.04
     });
 
     this.materials.gloves = new THREE.MeshStandardMaterial({
       map: this.textures.gloves,
       normalMap: this.normals.gloves || null,
-      normalScale: new THREE.Vector2(0.8, 0.8),
-      roughness: 0.65,
-      metalness: 0.18
+      normalScale: new THREE.Vector2(1.0, 1.0),
+      roughnessMap: this.roughnessMaps.gloves || null,
+      roughness: 0.62,
+      metalness: 0.22
     });
 
     this.materials.knife = new THREE.MeshStandardMaterial({
       map: this.textures.knife,
       normalMap: this.normals.knife || null,
-      normalScale: new THREE.Vector2(0.5, 0.5),
-      roughness: 0.22,
-      metalness: 0.94
+      normalScale: new THREE.Vector2(0.65, 0.65),
+      roughnessMap: this.roughnessMaps.knife || null,
+      roughness: 0.20,
+      metalness: 0.95
     });
 
     this.materials.hair = new THREE.MeshStandardMaterial({
       map: this.textures.hair,
       normalMap: this.normals.hair || null,
-      normalScale: new THREE.Vector2(0.6, 0.6),
-      roughness: 0.52,
-      metalness: 0.08
+      normalScale: new THREE.Vector2(0.8, 0.8),
+      roughness: 0.48,
+      metalness: 0.10
     });
 
     this.materials.skin = new THREE.MeshStandardMaterial({
       map: this.textures.skin,
-      roughness: 0.64,
+      roughness: 0.62,
       metalness: 0.02
     });
   }

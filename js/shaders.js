@@ -13,8 +13,8 @@ const GoldenHourShader = {
     uSunScreenPos: { value: new THREE.Vector2(0.5, 0.6) },
     uSunVisible: { value: 1.0 },
     uGodRayIntensity: { value: 0.24 },
-    uSepiaMix: { value: 0.34 },
-    uVignette: { value: 0.38 }
+    uSepiaMix: { value: 0.30 },
+    uVignette: { value: 0.36 }
   },
   vertexShader: /* glsl */ `
     varying vec2 vUv;
@@ -39,14 +39,12 @@ const GoldenHourShader = {
       vec2 centerOffset = uv - 0.5;
       float distCenter = length(centerOffset);
 
-      // Micro-aberración cromática en los bordes cuando superas el 150% de velocidad en Surf/Bhop
       float ca = uSpeedFactor * 0.0045 * smoothstep(0.18, 0.72, distCenter);
       vec3 baseColor;
       baseColor.r = texture2D(tDiffuse, uv + centerOffset * ca).r;
       baseColor.g = texture2D(tDiffuse, uv).g;
       baseColor.b = texture2D(tDiffuse, uv - centerOffset * ca).b;
 
-      // Rayos crepusculares volumétricos hacia el sol del ocaso
       if (uGodRayIntensity > 0.001 && uSunVisible > 0.01) {
         vec2 deltaTexCoord = (uv - uSunScreenPos) * (1.0 / 28.0) * 0.88;
         vec2 rayUv = uv;
@@ -57,14 +55,13 @@ const GoldenHourShader = {
           rayUv -= deltaTexCoord;
           vec3 sampleCol = texture2D(tDiffuse, clamp(rayUv, 0.001, 0.999)).rgb;
           float luma = dot(sampleCol, vec3(0.299, 0.587, 0.114));
-          float brightMask = smoothstep(0.72, 1.35, luma);
+          float brightMask = smoothstep(0.74, 1.35, luma);
           rays += sampleCol * brightMask * illuminationDecay * 0.055;
           illuminationDecay *= 0.94;
         }
         baseColor += rays * vec3(1.0, 0.68, 0.34) * uGodRayIntensity * uSunVisible;
       }
 
-      // Gradación cinematográfica Tarde Sepia / Naranja
       float luminance = dot(baseColor, vec3(0.299, 0.587, 0.114));
       vec3 sepiaTone = vec3(
         dot(baseColor, vec3(0.393, 0.769, 0.189)),
@@ -72,14 +69,12 @@ const GoldenHourShader = {
         dot(baseColor, vec3(0.272, 0.534, 0.131))
       );
 
-      // Sombras sepia profundas + luces naranja dorado
-      vec3 shadowTint = vec3(0.15, 0.07, 0.03);
-      vec3 highlightTint = vec3(1.12, 0.84, 0.54);
+      vec3 shadowTint = vec3(0.14, 0.06, 0.02);
+      vec3 highlightTint = vec3(1.12, 0.86, 0.58);
       vec3 graded = mix(baseColor, sepiaTone * highlightTint, uSepiaMix);
-      graded = mix(graded + shadowTint * (1.0 - smoothstep(0.0, 0.45, luminance)), graded, 0.65);
+      graded = mix(graded + shadowTint * (1.0 - smoothstep(0.0, 0.45, luminance)), graded, 0.68);
 
-      // Viñeta cálida en bordes
-      float vig = 1.0 - smoothstep(0.42, 0.95, distCenter) * uVignette;
+      float vig = 1.0 - smoothstep(0.44, 0.96, distCenter) * uVignette;
       graded *= vig;
 
       gl_FragColor = vec4(graded, 1.0);
@@ -90,10 +85,11 @@ const GoldenHourShader = {
 export function createGoldenHourVegetationMaterial(wheatTexture, sunDirection) {
   const mat = new THREE.MeshStandardMaterial({
     map: wheatTexture,
+    alphaTest: 0.35,
     side: THREE.DoubleSide,
-    roughness: 0.78,
-    metalness: 0.02,
-    color: new THREE.Color('#ffcf78')
+    roughness: 0.74,
+    metalness: 0.04,
+    color: new THREE.Color('#ffd88a')
   });
 
   mat.userData.uTime = { value: 0 };
@@ -132,16 +128,15 @@ export function createGoldenHourVegetationMaterial(wheatTexture, sunDirection) {
 
         float wave1 = sin(uTime * 2.1 + worldBase.x * 0.24 + worldBase.z * 0.19);
         float wave2 = cos(uTime * 3.4 + worldBase.x * 0.55 - worldBase.z * 0.42) * 0.4;
-        float sway = (wave1 + wave2) * 0.26 * h * h * uWindStrength;
+        float sway = (wave1 + wave2) * 0.28 * h * h * uWindStrength;
 
         transformed.x += sway;
         transformed.z += sway * 0.65;
 
-        // Reacción física al paso veloz de Irene
         vec3 toPlant = worldBase.xyz - uPlayerPos;
         float dPlayer = length(toPlant.xz);
         if (dPlayer < 2.4 && abs(toPlant.y) < 2.2) {
-          float push = (1.0 - dPlayer / 2.4) * 0.75 * h;
+          float push = (1.0 - dPlayer / 2.4) * 0.8 * h;
           vec2 pushDir = normalize(toPlant.xz + vec2(0.001));
           transformed.x += pushDir.x * push;
           transformed.z += pushDir.y * push;
@@ -160,10 +155,9 @@ export function createGoldenHourVegetationMaterial(wheatTexture, sunDirection) {
       .replace(
         '#include <dithering_fragment>',
         /* glsl */ `
-        // Oclusión en la base del tallo + brillo dorado translúcido en las espigas superiores
-        float ao = mix(0.52, 1.18, smoothstep(0.0, 0.85, vHeightFactor));
+        float ao = mix(0.48, 1.22, smoothstep(0.0, 0.85, vHeightFactor));
         gl_FragColor.rgb *= ao;
-        gl_FragColor.rgb += vec3(0.14, 0.07, 0.01) * smoothstep(0.6, 1.0, vHeightFactor);
+        gl_FragColor.rgb += vec3(0.15, 0.08, 0.01) * smoothstep(0.55, 1.0, vHeightFactor);
         #include <dithering_fragment>
         `
       );
@@ -189,13 +183,24 @@ export class GoldenHourPipeline {
     this._setupComposer();
   }
 
-  _setupLightingAndSun() {
-    this.scene.fog = new THREE.FogExp2('#c97a38', 0.0036);
+  applySkyEnvironment(skyTexture) {
+    if (!skyTexture) return;
+    this.scene.background = skyTexture;
+    const pmrem = new THREE.PMREMGenerator(this.renderer);
+    pmrem.compileEquirectangularShader();
+    const envRT = pmrem.fromEquirectangular(skyTexture);
+    this.scene.environment = envRT.texture;
+    this.scene.environmentIntensity = 0.85;
+    pmrem.dispose();
+  }
 
-    this.hemiLight = new THREE.HemisphereLight('#ffd599', '#3d2514', 0.95);
+  _setupLightingAndSun() {
+    this.scene.fog = new THREE.FogExp2('#c97a38', 0.0032);
+
+    this.hemiLight = new THREE.HemisphereLight('#ffd599', '#3d2514', 1.05);
     this.scene.add(this.hemiLight);
 
-    this.sunLight = new THREE.DirectionalLight('#ff9e44', 3.1);
+    this.sunLight = new THREE.DirectionalLight('#ff9e44', 3.2);
     this.sunLight.position.copy(this.sunPosition);
     this.sunLight.castShadow = true;
     this.sunLight.shadow.mapSize.set(4096, 4096);
@@ -211,7 +216,6 @@ export class GoldenHourPipeline {
     this.scene.add(this.sunLight);
     this.scene.add(this.sunLight.target);
 
-    // Disco solar emissivo para disparar Bloom y rayos crepusculares
     const sunGeo = new THREE.SphereGeometry(14, 24, 24);
     const sunMat = new THREE.MeshBasicMaterial({
       color: new THREE.Color('#ffdf9e'),
@@ -231,9 +235,9 @@ export class GoldenHourPipeline {
 
     this.bloomPass = new UnrealBloomPass(
       new THREE.Vector2(size.x, size.y),
-      0.42, // strength
-      0.65, // radius
-      0.82  // threshold
+      0.40,
+      0.65,
+      0.84
     );
     this.composer.addPass(this.bloomPass);
 
@@ -255,9 +259,9 @@ export class GoldenHourPipeline {
         this.sunLight.shadow.map = null;
       }
       this.bloomPass.enabled = true;
-      this.bloomPass.strength = 0.42;
+      this.bloomPass.strength = 0.40;
       this.goldenPass.uniforms.uGodRayIntensity.value = 0.24;
-      this.goldenPass.uniforms.uSepiaMix.value = 0.34;
+      this.goldenPass.uniforms.uSepiaMix.value = 0.30;
       if (textureBank) textureBank.setAnisotropy(16);
     } else if (quality === 'medium') {
       this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
@@ -270,14 +274,14 @@ export class GoldenHourPipeline {
       this.bloomPass.enabled = true;
       this.bloomPass.strength = 0.25;
       this.goldenPass.uniforms.uGodRayIntensity.value = 0.10;
-      this.goldenPass.uniforms.uSepiaMix.value = 0.30;
+      this.goldenPass.uniforms.uSepiaMix.value = 0.28;
       if (textureBank) textureBank.setAnisotropy(8);
     } else {
       this.renderer.setPixelRatio(1);
       this.sunLight.castShadow = false;
       this.bloomPass.enabled = false;
       this.goldenPass.uniforms.uGodRayIntensity.value = 0.0;
-      this.goldenPass.uniforms.uSepiaMix.value = 0.24;
+      this.goldenPass.uniforms.uSepiaMix.value = 0.22;
       if (textureBank) textureBank.setAnisotropy(2);
     }
     this.onResize(window.innerWidth, window.innerHeight);
@@ -290,7 +294,7 @@ export class GoldenHourPipeline {
     this.sunLight.color.set('#ff7b29');
     this.sunLight.intensity = 3.5;
     this.goldenPass.uniforms.uGodRayIntensity.value = 0.38;
-    this.goldenPass.uniforms.uSepiaMix.value = 0.44;
+    this.goldenPass.uniforms.uSepiaMix.value = 0.42;
   }
 
   onResize(width, height) {
@@ -302,7 +306,6 @@ export class GoldenHourPipeline {
     this.goldenPass.uniforms.uTime.value = elapsedTime;
     this.goldenPass.uniforms.uSpeedFactor.value = THREE.MathUtils.clamp(excessSpeedRatio, 0, 1);
 
-    // Mantener la cámara de sombras centrada alrededor de Irene
     if (playerPos) {
       this.sunLight.target.position.set(playerPos.x, playerPos.y, playerPos.z);
       this.sunLight.position.set(
@@ -313,7 +316,6 @@ export class GoldenHourPipeline {
       this.sunMesh.position.copy(this.sunLight.position);
     }
 
-    // Proyectar posición del sol a coordenadas de pantalla (0..1)
     this._projVec.copy(this.sunMesh.position).project(this.camera);
     const sx = this._projVec.x * 0.5 + 0.5;
     const sy = this._projVec.y * 0.5 + 0.5;

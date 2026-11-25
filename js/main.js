@@ -12,10 +12,9 @@ import { UIManager } from './ui.js';
 class SpeedrunRuinasGame {
   constructor() {
     this.canvas = document.getElementById('game-canvas');
-    this.state = 'loading'; // 'loading' | 'menu' | 'playing' | 'paused' | 'results'
+    this.state = 'loading';
     this.timeScale = 1.0;
 
-    // Estado de la carrera actual
     this.currentLevelMeta = LEVELS_META[0];
     this.runElapsed = 0;
     this.runStarted = false;
@@ -23,7 +22,6 @@ class SpeedrunRuinasGame {
     this.fallsCount = 0;
     this.nearValve = false;
 
-    // Telemetría FPS
     this.fpsFrames = 0;
     this.fpsAccum = 0;
     this.currentFps = 60;
@@ -35,7 +33,7 @@ class SpeedrunRuinasGame {
   _initThree() {
     this.renderer = new THREE.WebGLRenderer({
       canvas: this.canvas,
-      antialias: false, // EffectComposer maneja el render pass
+      antialias: false,
       powerPreference: 'high-performance'
     });
     this.renderer.setSize(window.innerWidth, window.innerHeight);
@@ -43,7 +41,7 @@ class SpeedrunRuinasGame {
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.08;
+    this.renderer.toneMappingExposure = 1.12;
     this.renderer.autoClear = false;
 
     this.scene = new THREE.Scene();
@@ -72,19 +70,16 @@ class SpeedrunRuinasGame {
       onApplySettings: (s) => this._applySettings(s)
     });
 
-    this.ui.setLoadingProgress(10, 'Cargando paquete de 11 texturas y calculando relieve...');
+    this.ui.setLoadingProgress(10, 'Cargando paquete de 11 texturas y calculando relieve PBR...');
     this.textureBank = new TextureBank(this.renderer);
     await this.textureBank.loadAll((pct, msg) => {
       this.ui.setLoadingProgress(10 + Math.round(pct * 0.75), msg);
     });
 
-    // Cielo panorámico 360° de tarde sepia/naranja
-    this.scene.background = this.textureBank.textures.skybox;
-    this.scene.environment = this.textureBank.textures.skybox;
-    this.scene.environmentIntensity = 0.55;
-
-    this.ui.setLoadingProgress(90, 'Compilando shaders de hora dorada y rayos crepusculares...');
+    this.ui.setLoadingProgress(90, 'Compilando shaders de hora dorada, PMREM y rayos crepusculares...');
     this.pipeline = new GoldenHourPipeline(this.renderer, this.scene, this.camera);
+    this.pipeline.applySkyEnvironment(this.textureBank.textures.skybox);
+
     this.irene = new IreneCharacter(this.scene, this.renderer, this.textureBank, this.sound);
     this.physics = new SourcePhysicsController(this.sound);
     this.levelManager = new LevelManager(this.scene, this.textureBank, this.pipeline.sunPosition);
@@ -105,6 +100,12 @@ class SpeedrunRuinasGame {
         }
       }
     });
+
+    const { loaded, fallback } = this.textureBank.loadReport;
+    this.devConsole.print(`[TEX] ${loaded.length}/11 texturas externas cargadas correctamente.`, 'ok');
+    if (fallback.length > 0) {
+      this.devConsole.print(`[TEX] No encontradas en assets/textures/: ${fallback.join(', ')}`, 'warn');
+    }
 
     this._bindPhysicsCallbacks();
     this._bindInputListeners();
@@ -133,7 +134,7 @@ class SpeedrunRuinasGame {
       this.ui.triggerBhopRingPulse();
     };
 
-    this.physics.onRelicCollected = (relic) => {
+    this.physics.onRelicCollected = () => {
       this.relicsCollected++;
       this.sound.playRelicPickup(this.relicsCollected);
       this.ui.updateRelicsHud(this.relicsCollected, this.currentLevelMeta.totalRelics);
@@ -179,7 +180,6 @@ class SpeedrunRuinasGame {
       this.irene.onResize(w, h);
     });
 
-    // Clic sobre el lienzo en partida para recuperar Pointer Lock
     this.canvas.addEventListener('mousedown', () => {
       this.sound.unlock();
       if (this.state === 'playing' && !this.devConsole.isOpen && !document.pointerLockElement) {
@@ -187,7 +187,6 @@ class SpeedrunRuinasGame {
       }
     });
 
-    // Lectura directa del ratón sin aceleración
     document.addEventListener('mousemove', (e) => {
       if (this.state !== 'playing' || this.devConsole.isOpen) return;
       if (document.pointerLockElement === this.canvas) {
@@ -197,7 +196,6 @@ class SpeedrunRuinasGame {
       }
     });
 
-    // Rueda del ratón hacia abajo para Bunny Hop estilo CS:GO
     window.addEventListener(
       'wheel',
       (e) => {
@@ -211,9 +209,7 @@ class SpeedrunRuinasGame {
       { passive: false }
     );
 
-    // Teclado
     window.addEventListener('keydown', (e) => {
-      // Consola Dev (F1 o ~ / °)
       if (e.key === 'F1' || e.key === '`' || e.key === '~' || e.key === '°') {
         e.preventDefault();
         this.devConsole.toggle();
@@ -222,7 +218,6 @@ class SpeedrunRuinasGame {
 
       if (this.devConsole.isOpen) return;
 
-      // Atajos en pantalla de Resultados
       if (this.state === 'results') {
         if (e.key === 'Enter') {
           e.preventDefault();
@@ -239,7 +234,6 @@ class SpeedrunRuinasGame {
         return;
       }
 
-      // Pausa con Esc o P
       if (e.key === 'Escape' || e.code === 'KeyP') {
         if (this.state === 'playing') {
           e.preventDefault();
@@ -346,9 +340,8 @@ class SpeedrunRuinasGame {
     this.ui.setHudVisible(false);
     this.ui.showScreen('main');
 
-    // Cargar Nivel 1 como escenario vivo detrás del menú con Irene en pantalla
-    const data = this.levelManager.loadLevel(1);
-    this.physics.resetToSpawn(new THREE.Vector3(0, 1.0, -4), 0.35);
+    this.levelManager.loadLevel(1);
+    this.physics.resetToSpawn(new THREE.Vector3(0, 1.05, -4), 0.35);
     this.irene.setThirdPerson(true);
   }
 
@@ -361,7 +354,6 @@ class SpeedrunRuinasGame {
     this.irene.setThirdPerson(false);
     this.restartCurrentLevel(false);
 
-    // Comentario sarcástico inicial de la radio UNIDAD-04
     setTimeout(() => {
       if (this.state === 'playing') {
         this.radio.speakCategory(this.currentLevelMeta.radioKey, true);
@@ -377,7 +369,6 @@ class SpeedrunRuinasGame {
     this.physics.resetToSpawn(data.spawnPos, data.spawnYaw);
     this.physics.clearInputs();
 
-    // Si estaba en modo Dev, R restaura la integridad competitiva
     if (this.devConsole.devModeActive) {
       this.devConsole.resetDevFlag();
     }
@@ -402,7 +393,6 @@ class SpeedrunRuinasGame {
   }
 
   _respawnKeepRun() {
-    // Reaparición instantánea en la plataforma de salida manteniendo el cronómetro en marcha
     const data = this.levelManager.currentData;
     if (!data) return;
     this.physics.resetToSpawn(data.spawnPos, data.spawnYaw);
@@ -430,7 +420,6 @@ class SpeedrunRuinasGame {
       document.exitPointerLock();
     }
 
-    // Mostrar a Irene celebrando en cámara orbital sobre el altar final
     this.irene.setThirdPerson(true);
 
     const medal = this.ui.showLevelResults({
@@ -450,7 +439,6 @@ class SpeedrunRuinasGame {
 
   _updateCamera(elapsedTime) {
     if (this.state === 'menu') {
-      // Cámara cinematográfica orbital alrededor de Irene en el acueducto
       const p = this.physics.position;
       const angle = 0.45 + Math.sin(elapsedTime * 0.22) * 0.35;
       this.camera.position.set(
@@ -475,7 +463,6 @@ class SpeedrunRuinasGame {
     }
 
     if (this.irene.isThirdPerson) {
-      // Tercera persona estilo Tomb Raider sobre el hombro derecho con anticolisión
       const p = this.physics.position;
       const headPivot = new THREE.Vector3(p.x, p.y + 1.48, p.z);
 
@@ -494,7 +481,6 @@ class SpeedrunRuinasGame {
       const dist = desiredOffset.length();
       const dir = desiredOffset.clone().normalize();
 
-      // Raycast contra geometría del nivel para que la cámara nunca atraviese paredes
       this.raycaster.set(headPivot, dir);
       this.raycaster.far = dist;
       const hits = this.raycaster.intersectObjects(this.levelManager.levelRoot.children, true);
@@ -505,7 +491,6 @@ class SpeedrunRuinasGame {
       this.camera.lookAt(lookTarget);
       this.camera.rotation.z = this.physics.roll * 0.6;
     } else {
-      // Primera persona pura estilo Source Engine
       this.camera.position.set(
         this.physics.position.x,
         this.physics.position.y + this.physics.eyeHeight,
@@ -523,7 +508,6 @@ class SpeedrunRuinasGame {
     const rawDt = Math.min(this.clock.getDelta(), 0.05);
     const elapsedTime = this.clock.elapsedTime;
 
-    // Medir FPS
     this.fpsFrames++;
     this.fpsAccum += rawDt;
     if (this.fpsAccum >= 0.4) {
@@ -539,7 +523,6 @@ class SpeedrunRuinasGame {
     if (this.state === 'playing' && !this.devConsole.isOpen) {
       const scaledDt = rawDt * this.timeScale;
 
-      // Iniciar cronómetro en cuanto Irene realiza su primer movimiento
       if (!this.runStarted && this.physics.hasMovementInput()) {
         this.runStarted = true;
       }
@@ -594,11 +577,9 @@ class SpeedrunRuinasGame {
     this.lookDelta.x = 0;
     this.lookDelta.y = 0;
 
-    // Calcular exceso de velocidad (> 150%) para activar micro-aberración cromática en el shader
     const speedRatio = Math.max(0, (this.physics.getSpeedUnits() - 375) / 175);
     this.pipeline.update(elapsedTime, this.physics.position, this.state === 'playing' ? speedRatio : 0);
 
-    // Renderizar mundo + post-procesado sepia/naranja + viewmodel en primera persona
     this.renderer.clear();
     this.pipeline.render();
     if (this.state === 'playing' || this.state === 'paused') {
