@@ -46,7 +46,6 @@ const COLORS = {
 
 function applyBoxWorldUVs(geo, width, height, depth, tileMeters = 3.2) {
   const uv = geo.attributes.uv;
-  // Orden de caras en BoxGeometry: +X, -X, +Y, -Y, +Z, -Z
   const faceScales = [
     [depth / tileMeters, height / tileMeters],
     [depth / tileMeters, height / tileMeters],
@@ -94,7 +93,6 @@ export class LevelManager {
     this.levelRoot = new THREE.Group();
     this.scene.add(this.levelRoot);
 
-    // Paisaje lejano fuera de levelRoot (no se recrea por nivel ni afecta al raycaster)
     this.horizon = new HorizonScenery(this.scene, sunDirection);
 
     this.vegetationMat = createGoldenHourVegetationMaterial(
@@ -176,7 +174,6 @@ export class LevelManager {
     this._buildValleyMeadowAndWheat(data, levelId);
     this._buildGoldenDustMotes(data, levelId);
 
-    // Apoyar la radio exactamente sobre la superficie inicial de cada nivel
     const radioY = levelId === 3 ? 2.05 : 1.05;
     this._buildFieldRadio(data, new THREE.Vector3(-2.3, radioY, -2.2));
 
@@ -253,9 +250,6 @@ export class LevelManager {
     }
   }
 
-  // ---------------------------------------------------------------------------
-  // CONSTRUCTORES DE ARQUITECTURA Y ENTIDADES
-  // ---------------------------------------------------------------------------
 
   _addBox(
     data,
@@ -289,7 +283,6 @@ export class LevelManager {
       const rightCurb = leftCurb.clone();
       rightCurb.position.x = size[0] * 0.5 - 0.12;
 
-      // Líneas guía ámbar discretas en los bordes para mejorar lectura espacial
       const stripGeo = new THREE.BoxGeometry(0.06, 0.03, Math.max(2, size[2] - 0.8));
       const leftStrip = new THREE.Mesh(stripGeo, this.softTrimGlowMat);
       leftStrip.position.set(-size[0] * 0.5 + 0.3, size[1] * 0.5 + 0.015, 0);
@@ -297,7 +290,6 @@ export class LevelManager {
       const rightStrip = leftStrip.clone();
       rightStrip.position.x = size[0] * 0.5 - 0.3;
 
-      // Viga estructural inferior para dar peso visual a las plataformas
       const keelGeo = new THREE.BoxGeometry(size[0] * 0.62, 0.38, size[2] * 0.92);
       applyBoxWorldUVs(keelGeo, size[0] * 0.62, 0.38, size[2] * 0.92, 3.0);
       const keel = new THREE.Mesh(keelGeo, this.mats.metal);
@@ -330,17 +322,14 @@ export class LevelManager {
     const legH = 6.5;
     const legOffset = width * 0.42;
 
-    // Pilares laterales
     this._addBox(data, { pos: [x - legOffset, topY - legH * 0.5, z], size: [1.1, legH, 1.4], solid: false });
     this._addBox(data, { pos: [x + legOffset, topY - legH * 0.5, z], size: [1.1, legH, 1.4], solid: false });
 
-    // Capiteles superiores y basamentos para silueta arquitectónica
     this._addBox(data, { pos: [x - legOffset, topY - 0.2, z], size: [1.45, 0.36, 1.75], material: this.mats.metal, solid: false });
     this._addBox(data, { pos: [x + legOffset, topY - 0.2, z], size: [1.45, 0.36, 1.75], material: this.mats.metal, solid: false });
     this._addBox(data, { pos: [x - legOffset, topY - legH + 0.3, z], size: [1.5, 0.6, 1.8], solid: false });
     this._addBox(data, { pos: [x + legOffset, topY - legH + 0.3, z], size: [1.5, 0.6, 1.8], solid: false });
 
-    // Arco y piedra clave central
     const archRadius = width * 0.36;
     const arch = new THREE.Mesh(
       new THREE.TorusGeometry(archRadius, 0.42, 10, 22, Math.PI),
@@ -361,7 +350,6 @@ export class LevelManager {
     const group = new THREE.Group();
     group.position.set(x, baseY, z);
 
-    // Base de hormigón
     const plinth = new THREE.Mesh(
       new THREE.CylinderGeometry(radius * 1.08, radius * 1.12, 1.1, 24),
       this.mats.concrete
@@ -384,7 +372,6 @@ export class LevelManager {
     roof.position.y = height + 1.4;
     roof.castShadow = true;
 
-    // Remate superior + baliza cálida
     const finial = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.55, 0.8, 12), this.mats.metal);
     finial.position.y = height + 2.95;
 
@@ -426,7 +413,6 @@ export class LevelManager {
     spine.position.set(0, -thickness * 0.75, 0);
     mesh.add(spine);
 
-    // Borde superior brillante + línea inferior tenue para guiar el ángulo de surf
     const topSide = tiltRad > 0 ? -width * 0.48 : width * 0.48;
     const trim = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.16, length), this.amberGlowMat);
     trim.position.set(topSide, thickness * 0.48, 0);
@@ -465,7 +451,6 @@ export class LevelManager {
     );
     ring.position.copy(pos);
 
-    // Aro holográfico ascendente para feedback visual de impulso activo
     const pulseMat = markDisposable(
       new THREE.MeshBasicMaterial({
         color: COLORS.amberSoft,
@@ -510,7 +495,6 @@ export class LevelManager {
     pipe.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
     this.levelRoot.add(pipe);
 
-    // Junta metálica en el origen del tramo
     const joint = new THREE.Mesh(new THREE.SphereGeometry(0.15, 8, 8), this.mats.metal);
     joint.position.copy(start);
     this.levelRoot.add(joint);
@@ -526,7 +510,6 @@ export class LevelManager {
       solid: true
     });
 
-    // Proyectores metálicos en ambos extremos para anclar visualmente el haz de luz
     const emitterGeo = new THREE.BoxGeometry(size[0] + 0.35, 0.32, 0.38);
     const frontEmitter = new THREE.Mesh(emitterGeo, this.mats.metal);
     frontEmitter.position.set(pos[0], pos[1], pos[2] + size[2] * 0.5);
@@ -562,7 +545,6 @@ export class LevelManager {
     beam.position.copy(pivotPos);
     beam.castShadow = true;
 
-    // Eje central del péndulo
     const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.95, 14), this.mats.metal);
     hub.rotation.x = Math.PI * 0.5;
     hub.position.copy(pivotPos);
@@ -661,7 +643,6 @@ export class LevelManager {
     const group = new THREE.Group();
     group.position.copy(pos);
 
-    // Pedestal escalonado
     const dais = new THREE.Mesh(new THREE.BoxGeometry(6.6, 0.32, 2.8), this.mats.concrete);
     dais.position.set(0, 0.16, 0);
     dais.receiveShadow = true;
@@ -676,7 +657,6 @@ export class LevelManager {
     const rightPillar = leftPillar.clone();
     rightPillar.position.x = 2.2;
 
-    // Bandas luminosas interiores en los pilares
     const innerStripGeo = new THREE.BoxGeometry(0.08, 5.8, 0.22);
     const leftStrip = new THREE.Mesh(innerStripGeo, this.amberGlowMat);
     leftStrip.position.set(-1.72, 3.1, 0);
@@ -700,7 +680,6 @@ export class LevelManager {
     const portalCore = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 5.85), portalMat);
     portalCore.position.set(0, 3.05, 0);
 
-    // Haz vertical suave para ubicar la meta desde lejos
     const beaconMat = markDisposable(
       new THREE.MeshBasicMaterial({
         color: COLORS.amberSoft,
@@ -799,11 +778,7 @@ export class LevelManager {
     data.dustMotes = points;
   }
 
-  // ---------------------------------------------------------------------------
-  // NIVELES
-  // ---------------------------------------------------------------------------
 
-  // NIVEL 1: Los Trigales del Acueducto
   _buildLevel1Aqueduct(data) {
     data.spawnPos.set(0, 1.0, 2);
 
@@ -833,19 +808,15 @@ export class LevelManager {
     this._addSiloTower(28, -3.5, -110, 4.5, 16);
   }
 
-  // NIVEL 2: La Granja del Observatorio
   _buildLevel2ObservatoryFarm(data) {
     data.spawnPos.set(0, 1.0, 2);
 
-    // Plataforma de inicio (top Y = 1.05, Z: 4 a -24)
     this._addBox(data, { pos: [0, 0.5, -10], size: [10, 1.1, 28], trim: true });
 
-    // Granero viejo y válvula hidráulica roja (activa presión de los impulsores)
     this._addBox(data, { pos: [-11, -1.5, -14], size: [8, 0.8, 12], surface: 'grass' });
     this._addBox(data, { pos: [-12.5, 1.2, -14], size: [4.5, 4.8, 6.5], material: this.mats.metal });
     this._buildSecretRedValve(data, new THREE.Vector3(-12.5, -0.2, -10.2));
 
-    // Tubería guía visible desde la válvula hasta el Impulsor 1
     const pipeMat = markDisposable(
       new THREE.MeshStandardMaterial({
         color: COLORS.depressurizedPipe,
@@ -860,7 +831,6 @@ export class LevelManager {
     this._addPressurePipeSegment(data, new THREE.Vector3(-12.5, -0.95, -21.0), new THREE.Vector3(-4.8, 1.12, -21.0), pipeMat);
     this._addPressurePipeSegment(data, new THREE.Vector3(-4.8, 1.12, -21.0), new THREE.Vector3(-1.4, 1.12, -21.0), pipeMat);
 
-    // Rampa de regreso (18°) a ras del patio (-1.10) hasta la plataforma principal (+1.05)
     this._addBox(data, {
       pos: [-6.0, -0.27, -13.25],
       size: [2.4, 0.5, 6.85],
@@ -869,10 +839,8 @@ export class LevelManager {
       surface: 'concrete'
     });
 
-    // Impulsor de retorno rápido desde el patio (siempre activo)
     this._addJumpPad(data, new THREE.Vector3(-8.4, -1.0, -18.2), new THREE.Vector3(8.5, 11.8, -2.5));
 
-    // Impulsor 1 -> requiere presión de la válvula para alcanzar la Plataforma 2
     this._addJumpPad(
       data,
       new THREE.Vector3(0, 1.1, -21),
@@ -880,20 +848,16 @@ export class LevelManager {
       { requiresPressure: true, unpressurizedImpulse: new THREE.Vector3(0, 8.8, -7.5) }
     );
 
-    // Plataforma 2 (top Y = 5.75, Z: -33 a -51)
     this._addBox(data, { pos: [0, 5.2, -42], size: [8.0, 1.1, 18], trim: true });
     this._addSiloTower(-16, -3.5, -42, 4.4, 14);
     this._addRelic(data, new THREE.Vector3(0, 7.1, -42), 1);
 
-    // Puente de luz 1 (brechas de 1.0 m en ambos extremos)
     this._addLightBridge(data, { pos: [0, 5.65, -60], size: [3.6, 0.25, 16] });
 
-    // Plataforma 3 (top Y = 6.05, Z: -69 a -83)
     this._addBox(data, { pos: [0, 5.5, -76], size: [7.6, 1.1, 14], trim: true });
     this._addBox(data, { pos: [7.5, 5.65, -76], size: [4.2, 0.85, 6], trim: true });
     this._addRelic(data, new THREE.Vector3(7.5, 7.3, -76), 2);
 
-    // Impulsor 2 -> también presurizado por la válvula
     this._addJumpPad(
       data,
       new THREE.Vector3(0, 6.1, -81),
@@ -901,21 +865,17 @@ export class LevelManager {
       { requiresPressure: true, unpressurizedImpulse: new THREE.Vector3(0, 8.8, -7.5) }
     );
 
-    // Plataforma 4 (top Y = 10.75, Z: -94 a -112)
     this._addBox(data, { pos: [0, 10.2, -103], size: [8.0, 1.1, 18], trim: true });
     this._addSiloTower(18, -3.5, -103, 4.8, 18);
     this._addRelic(data, new THREE.Vector3(0, 12.1, -103), 3);
 
-    // Puentes de luz con salto diagonal limpio (~1.4 m entre bordes)
     this._addLightBridge(data, { pos: [-2.2, 10.65, -121.5], size: [3.4, 0.25, 16] });
     this._addLightBridge(data, { pos: [2.2, 10.75, -138.5], size: [3.4, 0.25, 16] });
     this._addRelic(data, new THREE.Vector3(-2.2, 12.2, -121.5), 4);
 
-    // Plataforma final (top Y = 11.2, Z: -148 a -170)
     this._addBox(data, { pos: [0, 10.6, -159], size: [10.4, 1.2, 22], trim: true });
     data.finishPos.set(0, 11.2, -166);
 
-    // Estado inicial: sin presión hasta girar la válvula
     this._setPressureState(data, false);
   }
 
@@ -956,7 +916,6 @@ export class LevelManager {
     };
   }
 
-  // NIVEL 3: El Cañón de las Espigas
   _buildLevel3CanyonSurf(data) {
     data.spawnPos.set(0, 2.0, 2);
 
@@ -984,9 +943,6 @@ export class LevelManager {
     data.finishPos.set(0, -1.8, -201);
   }
 
-  // ---------------------------------------------------------------------------
-  // BUCLE DE ACTUALIZACIÓN
-  // ---------------------------------------------------------------------------
 
   update(dt, elapsedTime, playerPos, radioSpeaking = false) {
     if (!this.currentData) return;
