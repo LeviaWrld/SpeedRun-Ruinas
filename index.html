@@ -7,10 +7,8 @@
   <meta name="theme-color" content="#1a140e" />
   <title>Speedrun Ruinas // Source-Web</title>
 
-  <!-- Favicon SVG embebido (emblema solar) -->
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%231a140e'/%3E%3Ccircle cx='32' cy='32' r='16' fill='%23e89b3c'/%3E%3Ccircle cx='32' cy='32' r='24' fill='none' stroke='%23e89b3c' stroke-width='3' stroke-dasharray='6 6'/%3E%3C/svg%3E" />
 
-  <!-- Preconexión al CDN para reducir latencia de módulos 3D -->
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <link rel="stylesheet" href="./css/style.css" />
 
@@ -30,13 +28,10 @@
     </div>
   </noscript>
 
-  <!-- Lienzo Principal 3D -->
   <canvas id="game-canvas" tabindex="0" aria-label="Vista 3D en tiempo real de Speedrun Ruinas"></canvas>
 
-  <!-- Destello visual al caer, recibir impacto o reiniciar con R -->
   <div id="screen-flash" class="screen-flash" aria-hidden="true"></div>
 
-  <!-- Pantalla de Carga Inicial -->
   <div id="loading-screen" class="overlay-screen active" role="status" aria-live="polite" aria-busy="true">
     <div class="loading-box">
       <div class="source-tag">SOURCE-WEB ENGINE // GOLDEN HOUR</div>
@@ -48,7 +43,6 @@
     </div>
   </div>
 
-  <!-- MENÚ PRINCIPAL (Alineación izquierda estilo Half-Life 2 sobre escena 3D en vivo) -->
   <main id="main-menu" class="menu-screen hidden" aria-label="Menú principal del juego">
     <div class="hl2-sidebar">
       <header class="brand-header">
@@ -74,7 +68,6 @@
     </div>
   </main>
 
-  <!-- SELECTOR DE DIFICULTAD Y NIVELES -->
   <section id="difficulty-screen" class="overlay-screen hidden" role="dialog" aria-modal="true" aria-labelledby="difficulty-title">
     <div class="modal-container wide">
       <div class="modal-header">
@@ -85,19 +78,18 @@
         <button id="btn-back-main" class="btn-secondary" type="button" aria-label="Volver al menú principal">← Volver</button>
       </div>
 
-      <div class="difficulty-grid">
-        <!-- Tarjeta Normal (Activa) -->
+      <div class="difficulty-grid" style="grid-template-columns: 1fr 1fr;">
         <div id="diff-normal" class="diff-card active-diff">
           <div class="diff-card-header">
             <div>
-              <span class="diff-badge">DISPONIBLE</span>
+              <span class="diff-badge">ESTÁNDAR</span>
               <h3>MODO NORMAL</h3>
             </div>
             <p class="diff-desc">Física Source completa: Air-Strafe, Bunny Hop (135%) y Surf en concreto (220%).</p>
           </div>
 
-          <div class="levels-list" role="list" aria-label="Lista de templos disponibles">
-            <button class="level-card" data-level="1" type="button" role="listitem">
+          <div class="levels-list" role="list" aria-label="Lista de templos en modo normal">
+            <button class="level-card" data-level="1" data-difficulty="normal" type="button" role="listitem">
               <div class="level-card-top">
                 <span class="level-num">01</span>
                 <div class="level-info">
@@ -113,7 +105,7 @@
               </div>
             </button>
 
-            <button class="level-card" data-level="2" type="button" role="listitem">
+            <button class="level-card" data-level="2" data-difficulty="normal" type="button" role="listitem">
               <div class="level-card-top">
                 <span class="level-num">02</span>
                 <div class="level-info">
@@ -129,7 +121,7 @@
               </div>
             </button>
 
-            <button class="level-card" data-level="3" type="button" role="listitem">
+            <button class="level-card" data-level="3" data-difficulty="normal" type="button" role="listitem">
               <div class="level-card-top">
                 <span class="level-num">03</span>
                 <div class="level-info">
@@ -147,28 +139,75 @@
           </div>
         </div>
 
-        <!-- Tarjeta Difícil (Bloqueada) -->
-        <div id="diff-hard" class="diff-card locked-diff" aria-disabled="true">
-          <div class="locked-ribbon">PRONTO LA NUEVA DIFICULTAD</div>
-          <div class="locked-center">
-            <div class="lock-icon" aria-hidden="true">🔒</div>
-            <h3>MODO DIFÍCIL</h3>
-            <p>Sin regeneración de puentes, viento cruzado intenso y tiempos límite de élite.</p>
+        <div id="diff-hard" class="diff-card active-diff" style="border-top-color: #D9483B;">
+          <div class="diff-card-header">
+            <div>
+              <span class="diff-badge" style="background: #D9483B; color: #FFFFFF;">DESAFÍO ÉLITE</span>
+              <h3>MODO DIFÍCIL</h3>
+            </div>
+            <p class="diff-desc">Puentes sin regeneración, viento cruzado, péndulos acelerados y portal sellado sin reliquias.</p>
+          </div>
+
+          <div class="levels-list" role="list" aria-label="Lista de templos en modo difícil">
+            <button class="level-card hard-level-card" data-level="1" data-difficulty="hard" type="button" role="listitem" style="border-left-color: #D9483B;">
+              <div class="level-card-top">
+                <span class="level-num" style="color: #E57373;">01</span>
+                <div class="level-info">
+                  <h4>Los Trigales del Acueducto</h4>
+                  <span class="level-sub">Péndulo guardián • Viento cruzado • 3 Reliquias req.</span>
+                </div>
+                <div id="hard-med-1" class="level-medal-badge" title="Mejor medalla difícil" aria-label="Mejor medalla difícil nivel 1">—</div>
+              </div>
+              <div class="level-card-stats">
+                <span>OBJETIVO: <strong>00:26.00</strong></span>
+                <span>RÉCORD: <strong id="hard-pb-1">--:--.--</strong></span>
+                <span>RELIQUIAS: <strong id="hard-rel-1">0/3</strong></span>
+              </div>
+            </button>
+
+            <button class="level-card hard-level-card" data-level="2" data-difficulty="hard" type="button" role="listitem" style="border-left-color: #D9483B;">
+              <div class="level-card-top">
+                <span class="level-num" style="color: #E57373;">02</span>
+                <div class="level-info">
+                  <h4>La Granja del Observatorio</h4>
+                  <span class="level-sub">Puentes de un solo uso • Péndulo central</span>
+                </div>
+                <div id="hard-med-2" class="level-medal-badge" title="Mejor medalla difícil" aria-label="Mejor medalla difícil nivel 2">—</div>
+              </div>
+              <div class="level-card-stats">
+                <span>OBJETIVO: <strong>00:36.00</strong></span>
+                <span>RÉCORD: <strong id="hard-pb-2">--:--.--</strong></span>
+                <span>RELIQUIAS: <strong id="hard-rel-2">0/4</strong></span>
+              </div>
+            </button>
+
+            <button class="level-card hard-level-card" data-level="3" data-difficulty="hard" type="button" role="listitem" style="border-left-color: #D9483B;">
+              <div class="level-card-top">
+                <span class="level-num" style="color: #E57373;">03</span>
+                <div class="level-info">
+                  <h4>El Cañón de las Espigas</h4>
+                  <span class="level-sub">Péndulos +35% vel. • Trampa final • Ráfagas</span>
+                </div>
+                <div id="hard-med-3" class="level-medal-badge" title="Mejor medalla difícil" aria-label="Mejor medalla difícil nivel 3">—</div>
+              </div>
+              <div class="level-card-stats">
+                <span>OBJETIVO: <strong>00:49.00</strong></span>
+                <span>RÉCORD: <strong id="hard-pb-3">--:--.--</strong></span>
+                <span>RELIQUIAS: <strong id="hard-rel-3">0/5</strong></span>
+              </div>
+            </button>
           </div>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- HUD MINIMALISTA EN PARTIDA -->
   <div id="hud" class="hud-layer hidden" role="region" aria-label="Interfaz de partida">
-    <!-- Superior Izquierda: Nivel y Reliquias -->
     <div id="hud-top-left" class="hud-box">
       <div id="hud-level-title" class="hud-level-name">01 // LOS TRIGALES DEL ACUEDUCTO</div>
       <div id="hud-relics" class="hud-relics-row" title="Reliquias solares" aria-label="Reliquias solares recolectadas">◇ ◇ ◇</div>
     </div>
 
-    <!-- Superior Centro: Reloj de Speedrun y Puntos -->
     <div id="hud-top-center" class="hud-timer-capsule">
       <div id="hud-timer" class="hud-timer-main" aria-live="off">00:00.00</div>
       <div class="hud-timer-sub">
@@ -179,7 +218,6 @@
       <div id="hud-dev-badge" class="hud-dev-badge hidden" role="status">[MODO DEV ACTIVO - RÉCORDS PAUSADOS]</div>
     </div>
 
-    <!-- Superior Derecha: FPS y cl_showpos -->
     <div id="hud-top-right" class="hud-telemetry" aria-live="off">
       <div id="hud-fps" class="hud-fps-badge">60 FPS</div>
       <div id="hud-showpos" class="hud-showpos-box hidden">
@@ -189,13 +227,11 @@
       </div>
     </div>
 
-    <!-- Centro Exacto: Crosshair Punto Blanco + Aro de Bunny Hop -->
     <div id="crosshair-wrap" class="crosshair-wrap" aria-hidden="true">
       <div id="bhop-ring" class="bhop-ring"></div>
       <div id="crosshair" class="crosshair-dot"></div>
     </div>
 
-    <!-- Inferior Centro: Subtítulos Radio Sarcástica + Interacción + Velocímetro -->
     <div id="hud-bottom-center" class="hud-bottom-stack">
       <div id="radio-subtitle" class="radio-subtitle hidden" role="status" aria-live="polite">
         <div class="radio-header">
@@ -218,7 +254,6 @@
     </div>
   </div>
 
-  <!-- MENÚ DE PAUSA (Esc / P) -->
   <div id="pause-menu" class="overlay-screen hidden" role="dialog" aria-modal="true" aria-labelledby="pause-title">
     <div class="modal-container compact">
       <span class="source-tag">SIMULACIÓN EN PAUSA</span>
@@ -232,7 +267,6 @@
     </div>
   </div>
 
-  <!-- PANEL DE CONFIGURACIONES -->
   <div id="settings-modal" class="overlay-screen hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title">
     <div class="modal-container settings-box">
       <div class="modal-header">
@@ -249,7 +283,6 @@
         <button id="tab-graphics" class="tab-btn" data-tab="graphics" type="button" role="tab" aria-selected="false" aria-controls="panel-graphics">Gráficos</button>
       </div>
 
-      <!-- Pestaña 1: Cámara y Controles -->
       <div id="panel-controls" class="tab-panel active" role="tabpanel" aria-labelledby="tab-controls">
         <div class="setting-row">
           <label for="opt-sens-slider">Sensibilidad del Ratón (Source)</label>
@@ -284,7 +317,6 @@
         </div>
       </div>
 
-      <!-- Pestaña 2: Audio -->
       <div id="panel-audio" class="tab-panel" role="tabpanel" aria-labelledby="tab-audio">
         <div class="setting-row">
           <label for="opt-vol-master">Volumen General</label>
@@ -311,7 +343,6 @@
         </div>
       </div>
 
-      <!-- Pestaña 3: Gráficos -->
       <div id="panel-graphics" class="tab-panel" role="tabpanel" aria-labelledby="tab-graphics">
         <div class="setting-row">
           <label for="opt-quality">Calidad Visual (Shaders Sepia, Sombras 4K, Bloom)</label>
@@ -339,7 +370,6 @@
     </div>
   </div>
 
-  <!-- PANTALLA DE RESULTADOS Y MEDALLAS -->
   <div id="results-screen" class="overlay-screen hidden" role="dialog" aria-modal="true" aria-labelledby="results-title">
     <div class="modal-container results-box">
       <span id="res-level-name" class="source-tag">01 // LOS TRIGALES DEL ACUEDUCTO</span>
@@ -381,7 +411,6 @@
     </div>
   </div>
 
-  <!-- CONSOLA DE DESARROLLADOR ESTILO VALVE (F1 / ~) -->
   <div id="dev-console" class="dev-console hidden" role="dialog" aria-modal="false" aria-labelledby="console-title">
     <div class="console-header">
       <span id="console-title">CONSOLA DE DESARROLLADOR // SOURCE-WEB</span>

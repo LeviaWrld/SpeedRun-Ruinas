@@ -26,7 +26,7 @@ export function formatSpeedrunTime(seconds) {
 
 export class UIManager {
   constructor(callbacks) {
-    this.callbacks = callbacks; // { onStartLevel, onRestartLevel, onResume, onReturnMenu, onApplySettings }
+    this.callbacks = callbacks;
     this.settings = this._loadSettings();
     this.records = this._loadRecords();
     this.previousScreenBeforeSettings = 'main-menu';
@@ -52,7 +52,6 @@ export class UIManager {
     this.loadingBar = document.getElementById('loading-bar');
     this.loadingText = document.getElementById('loading-text');
 
-    // HUD
     this.hudLevelTitle = document.getElementById('hud-level-title');
     this.hudRelics = document.getElementById('hud-relics');
     this.hudTimer = document.getElementById('hud-timer');
@@ -69,7 +68,6 @@ export class UIManager {
     this.speedBar = document.getElementById('speedometer-bar');
     this.speedVal = document.getElementById('speedometer-value');
 
-    // Configuraciones
     this.optSensSlider = document.getElementById('opt-sens-slider');
     this.optSensNum = document.getElementById('opt-sens-num');
     this.optFovSlider = document.getElementById('opt-fov-slider');
@@ -86,7 +84,6 @@ export class UIManager {
   }
 
   _bindEvents() {
-    // Menú principal
     document.getElementById('btn-play')?.addEventListener('click', () => {
       this.callbacks.onUiClick?.();
       this.refreshCampaignCards();
@@ -103,12 +100,9 @@ export class UIManager {
       document.getElementById('exit-notice')?.classList.remove('hidden');
       try {
         window.close();
-      } catch {
-        // Algunos navegadores bloquean window.close() 
-      }
+      } catch {}
     });
 
-    // Selector de dificultad y niveles
     document.getElementById('btn-back-main')?.addEventListener('click', () => {
       this.callbacks.onUiClick?.();
       this.showScreen('main');
@@ -118,11 +112,11 @@ export class UIManager {
       card.addEventListener('click', () => {
         this.callbacks.onUiClick?.();
         const lvl = parseInt(card.dataset.level, 10) || 1;
-        this.callbacks.onStartLevel?.(lvl);
+        const diff = card.dataset.difficulty === 'hard' ? 'hard' : 'normal';
+        this.callbacks.onStartLevel?.(lvl, diff);
       });
     });
 
-    // Pausa
     document.getElementById('btn-resume')?.addEventListener('click', () => {
       this.callbacks.onUiClick?.();
       this.callbacks.onResume?.();
@@ -143,7 +137,6 @@ export class UIManager {
       this.callbacks.onReturnMenu?.();
     });
 
-    // Pestañas y controles de Configuraciones
     document.querySelectorAll('.tab-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         this.callbacks.onUiClick?.();
@@ -194,7 +187,6 @@ export class UIManager {
       this.closeSettings();
     });
 
-    // Resultados
     document.getElementById('btn-next-level')?.addEventListener('click', () => {
       this.callbacks.onUiClick?.();
       this.callbacks.onNextLevel?.();
@@ -223,9 +215,7 @@ export class UIManager {
   _saveAndApplySettings() {
     try {
       localStorage.setItem(STORAGE_SETTINGS_KEY, JSON.stringify(this.settings));
-    } catch {
-      // Ignorar si el navegador restringe almacenamiento
-    }
+    } catch {}
     if (this.hudFps) {
       this.hudFps.classList.toggle('hidden', !this.settings.showFps);
     }
@@ -272,9 +262,11 @@ export class UIManager {
   _saveRecords() {
     try {
       localStorage.setItem(STORAGE_RECORDS_KEY, JSON.stringify(this.records));
-    } catch {
-      // Ignorar errores de cuota
-    }
+    } catch {}
+  }
+
+  _getRecordKey(levelId, difficulty = 'normal') {
+    return difficulty === 'hard' ? `hard_${levelId}` : String(levelId);
   }
 
   setLoadingProgress(percent, text) {
@@ -425,7 +417,8 @@ export class UIManager {
       fallsCount
     );
 
-    const prevRec = this.records[levelMeta.id] || {};
+    const recKey = this._getRecordKey(levelMeta.id, levelMeta.difficulty);
+    const prevRec = this.records[recKey] || {};
     let isNewRecord = false;
     let bestTime = prevRec.bestTime ?? null;
 
@@ -441,7 +434,7 @@ export class UIManager {
           ? { rank: medal.rank, icon: medal.icon }
           : prevRec.medal;
 
-      this.records[levelMeta.id] = {
+      this.records[recKey] = {
         bestTime,
         bestRelics: Math.max(prevRec.bestRelics || 0, relicsCollected),
         medal: bestMedal
@@ -482,19 +475,29 @@ export class UIManager {
 
     this.setHudVisible(false);
     this.showScreen('results');
+    this.refreshCampaignCards();
     return medal;
   }
 
   refreshCampaignCards() {
     LEVELS_META.forEach((lvl) => {
-      const rec = this.records[lvl.id];
+      const normRec = this.records[this._getRecordKey(lvl.id, 'normal')];
       const pbEl = document.getElementById(`pb-${lvl.id}`);
       const relEl = document.getElementById(`rel-${lvl.id}`);
       const medEl = document.getElementById(`med-${lvl.id}`);
 
-      if (pbEl) pbEl.textContent = rec?.bestTime ? formatSpeedrunTime(rec.bestTime) : '--:--.--';
-      if (relEl) relEl.textContent = `${rec?.bestRelics ?? 0}/${lvl.totalRelics}`;
-      if (medEl) medEl.textContent = rec?.medal?.icon || '—';
+      if (pbEl) pbEl.textContent = normRec?.bestTime ? formatSpeedrunTime(normRec.bestTime) : '--:--.--';
+      if (relEl) relEl.textContent = `${normRec?.bestRelics ?? 0}/${lvl.totalRelics}`;
+      if (medEl) medEl.textContent = normRec?.medal?.icon || '—';
+
+      const hardRec = this.records[this._getRecordKey(lvl.id, 'hard')];
+      const hPbEl = document.getElementById(`hard-pb-${lvl.id}`);
+      const hRelEl = document.getElementById(`hard-rel-${lvl.id}`);
+      const hMedEl = document.getElementById(`hard-med-${lvl.id}`);
+
+      if (hPbEl) hPbEl.textContent = hardRec?.bestTime ? formatSpeedrunTime(hardRec.bestTime) : '--:--.--';
+      if (hRelEl) hRelEl.textContent = `${hardRec?.bestRelics ?? 0}/${lvl.totalRelics}`;
+      if (hMedEl) hMedEl.textContent = hardRec?.medal?.icon || '—';
     });
   }
 }

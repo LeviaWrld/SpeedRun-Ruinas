@@ -9,6 +9,7 @@ export const LEVELS_META = [
     code: '01',
     name: 'LOS TRIGALES DEL ACUEDUCTO',
     targetTime: 35.0,
+    hardTargetTime: 26.0,
     totalRelics: 3,
     radioKey: 'level1'
   },
@@ -17,6 +18,7 @@ export const LEVELS_META = [
     code: '02',
     name: 'LA GRANJA DEL OBSERVATORIO',
     targetTime: 48.0,
+    hardTargetTime: 36.0,
     totalRelics: 4,
     radioKey: 'level2'
   },
@@ -25,16 +27,34 @@ export const LEVELS_META = [
     code: '03',
     name: 'EL CAÑÓN DE LAS ESPIGAS',
     targetTime: 65.0,
+    hardTargetTime: 49.0,
     totalRelics: 5,
     radioKey: 'level3'
   }
 ];
+
+export function getLevelMeta(levelId, difficulty = 'normal') {
+  const base = LEVELS_META.find((l) => l.id === levelId) || LEVELS_META[0];
+  if (difficulty === 'hard') {
+    return {
+      ...base,
+      difficulty: 'hard',
+      name: `${base.name} [DIFÍCIL]`,
+      targetTime: base.hardTargetTime
+    };
+  }
+  return {
+    ...base,
+    difficulty: 'normal'
+  };
+}
 
 const COLORS = {
   amberMain: '#ffb74d',
   amberEmissive: '#ff8f00',
   amberSoft: '#ffd180',
   portalGold: '#ffca6b',
+  portalLocked: '#d32f2f',
   valveRed: '#d32f2f',
   valveEmissive: '#7f0000',
   depressurizedPad: '#7a2b2b',
@@ -125,6 +145,7 @@ export class LevelManager {
     });
 
     this.currentLevelId = 1;
+    this.currentDifficulty = 'normal';
     this.currentData = null;
   }
 
@@ -148,13 +169,18 @@ export class LevelManager {
     }
   }
 
-  loadLevel(levelId) {
+  loadLevel(levelId, difficulty = 'normal') {
     this._clearLevel();
     this.currentLevelId = levelId;
+    this.currentDifficulty = difficulty;
     this.horizon.setLevel(levelId);
+
+    const isHard = difficulty === 'hard';
 
     const data = {
       id: levelId,
+      difficulty,
+      isHard,
       spawnPos: new THREE.Vector3(0, 1.0, 2),
       spawnYaw: 0,
       fallY: -12,
@@ -164,6 +190,8 @@ export class LevelManager {
       pendulums: [],
       relics: [],
       finishPos: new THREE.Vector3(0, 2, -100),
+      realFinishPos: new THREE.Vector3(0, 2, -100),
+      portalLocked: isHard,
       valve: null,
       pressurePipes: [],
       radioLed: null,
@@ -185,9 +213,36 @@ export class LevelManager {
       this._buildLevel3CanyonSurf(data);
     }
 
-    this._buildFinishMonolith(data, data.finishPos);
+    data.realFinishPos.copy(data.finishPos);
+    this._buildFinishMonolith(data, data.realFinishPos);
+    this.setPortalLocked(isHard, data);
+
     this.currentData = data;
     return data;
+  }
+
+  setPortalLocked(locked, targetData = this.currentData) {
+    if (!targetData) return;
+    targetData.portalLocked = locked;
+
+    if (locked) {
+      targetData.finishPos.set(0, -9999, 0);
+    } else {
+      targetData.finishPos.copy(targetData.realFinishPos);
+    }
+
+    if (targetData.finishVisuals) {
+      const { portalCore, skyBeam, portalLight } = targetData.finishVisuals;
+      if (locked) {
+        portalCore.material.color.set(COLORS.portalLocked);
+        skyBeam.material.color.set(COLORS.portalLocked);
+        portalLight.color.set(COLORS.portalLocked);
+      } else {
+        portalCore.material.color.set(COLORS.portalGold);
+        skyBeam.material.color.set(COLORS.amberSoft);
+        portalLight.color.set(COLORS.amberMain);
+      }
+    }
   }
 
   resetDynamicEntities() {
@@ -216,6 +271,8 @@ export class LevelManager {
       this.currentData.valve._pressurized = false;
       this._setPressureState(this.currentData, false);
     }
+
+    this.setPortalLocked(this.currentData.isHard, this.currentData);
   }
 
   _setPressureState(data, pressurized) {
@@ -249,7 +306,6 @@ export class LevelManager {
       }
     }
   }
-
 
   _addBox(
     data,
@@ -778,7 +834,6 @@ export class LevelManager {
     data.dustMotes = points;
   }
 
-
   _buildLevel1Aqueduct(data) {
     data.spawnPos.set(0, 1.0, 2);
 
@@ -793,6 +848,10 @@ export class LevelManager {
     this._addBox(data, { pos: [-2.2, 1.1, -67], size: [1.35, 0.65, 18], material: this.mats.metal });
     this._addBox(data, { pos: [2.2, 1.1, -67], size: [1.35, 0.65, 18], material: this.mats.metal });
     this._addRelic(data, new THREE.Vector3(2.2, 2.6, -68), 2);
+
+    if (data.isHard) {
+      this._addPendulum(data, { pivotPos: new THREE.Vector3(0, 9.2, -67), length: 7.4, period: 1.95, maxAngle: 0.68, phase: 0 });
+    }
 
     this._addBox(data, { pos: [0, 1.6, -86], size: [6.2, 1.1, 10], trim: true });
     this._addBox(data, { pos: [-3.5, 2.4, -101], size: [5.6, 1.1, 10], trim: true });
@@ -857,6 +916,10 @@ export class LevelManager {
     this._addBox(data, { pos: [0, 5.5, -76], size: [7.6, 1.1, 14], trim: true });
     this._addBox(data, { pos: [7.5, 5.65, -76], size: [4.2, 0.85, 6], trim: true });
     this._addRelic(data, new THREE.Vector3(7.5, 7.3, -76), 2);
+
+    if (data.isHard) {
+      this._addPendulum(data, { pivotPos: new THREE.Vector3(0, 13.8, -76), length: 7.4, period: 1.9, maxAngle: 0.72, phase: 0.4 });
+    }
 
     this._addJumpPad(
       data,
@@ -931,18 +994,21 @@ export class LevelManager {
     this._addSurfRamp(data, { pos: [3.4, -0.5, -76], length: 36, tiltRad: 0.92 });
     this._addRelic(data, new THREE.Vector3(1.6, 1.8, -91), 3);
 
+    const pendPeriod = data.isHard ? 1.85 : 2.5;
     this._addBox(data, { pos: [0, -1.2, -116], size: [6.4, 1.1, 32], trim: true });
-    this._addPendulum(data, { pivotPos: new THREE.Vector3(0, 7.5, -108), length: 7.4, period: 2.5, phase: 0 });
-    this._addPendulum(data, { pivotPos: new THREE.Vector3(0, 7.5, -124), length: 7.4, period: 2.5, phase: Math.PI });
+    this._addPendulum(data, { pivotPos: new THREE.Vector3(0, 7.5, -108), length: 7.4, period: pendPeriod, phase: 0 });
+    this._addPendulum(data, { pivotPos: new THREE.Vector3(0, 7.5, -124), length: 7.4, period: pendPeriod, phase: Math.PI });
     this._addRelic(data, new THREE.Vector3(0, 0.6, -116), 4);
 
     this._addSurfRamp(data, { pos: [-3.5, -2.0, -155], length: 42, tiltRad: -0.90 });
     this._addRelic(data, new THREE.Vector3(-1.2, 0.5, -173), 5);
 
     this._addBox(data, { pos: [0, -2.4, -193], size: [9.4, 1.2, 24], trim: true });
+    if (data.isHard) {
+      this._addPendulum(data, { pivotPos: new THREE.Vector3(0, 6.2, -190), length: 7.4, period: 1.75, maxAngle: 0.78, phase: 0.7 });
+    }
     data.finishPos.set(0, -1.8, -201);
   }
-
 
   update(dt, elapsedTime, playerPos, radioSpeaking = false) {
     if (!this.currentData) return;
@@ -1013,8 +1079,11 @@ export class LevelManager {
       }
     }
 
-    const bridgeDuration = valve?._pressurized ? 3.4 : 2.6;
-    const bridgeWarnAt = bridgeDuration - 0.9;
+    const isHard = this.currentData.isHard;
+    const bridgeDuration = isHard
+      ? (valve?._pressurized ? 2.1 : 1.6)
+      : (valve?._pressurized ? 3.4 : 2.6);
+    const bridgeWarnAt = bridgeDuration - 0.7;
     const bridgeRespawnAt = bridgeDuration + 2.4;
 
     for (const bridge of this.currentData.lightBridges) {
@@ -1024,6 +1093,9 @@ export class LevelManager {
         if (bridge.timer > bridgeWarnAt) {
           bridge.mesh.material.opacity = 0.25 + Math.abs(Math.sin(elapsedTime * 24)) * 0.55;
         }
+      } else if (isHard) {
+        bridge.collider.active = false;
+        bridge.mesh.visible = false;
       } else if (bridge.timer < bridgeRespawnAt) {
         bridge.collider.active = false;
         bridge.mesh.visible = false;

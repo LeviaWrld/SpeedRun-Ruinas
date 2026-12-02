@@ -9,6 +9,24 @@ const RADIO_LINES = {
     'Has llegado al Cañón de las Espigas. [PAUSA] Impresionante... teniendo en cuenta tus estadísticas anteriores. [RISA] Aquí las rampas son inclinadas y los péndulos no tienen botón de pausa. [PAUSA] Recuerda: la física no tiene sentido del humor, pero yo sí, y pienso grabar cada segundo.'
   ],
 
+  hardIntro: [
+    'Modo difícil activado. [PAUSA] Los puentes no se regeneran, el viento te empujará al vacío y el portal exige todas las reliquias. [RISA] Admiro tu exceso de confianza.'
+  ],
+
+  hardFall: [
+    'En modo difícil no hay segundas oportunidades para los puentes, [PAUSA] y tampoco para tu dignidad. [RISA]',
+    'El viento cruzado ni siquiera tuvo que esforzarse. [PAUSA] Caíste tú sola. [RISA]',
+    'Quizá el modo normal era más adecuado para tus reflejos actuales. [PAUSA] Solo es una sugerencia.'
+  ],
+
+  hardPortalOpen: [
+    'Todas las reliquias recolectadas. [PAUSA] El sello del portal se ha abierto. [PAUSA] Intenta no caerte justo antes de cruzarlo. [RISA]'
+  ],
+
+  relicsAll: [
+    'Vaya, recogiste todos los pedazos. [PAUSA] Al menos eres buena recolectando chatarra brillante. [RISA]'
+  ],
+
   fall: [
     'Fascinante. [PAUSA] Otro intento exitoso de comprobar que la gravedad sigue funcionando. [RISA]',
     '¿Sabes qué tienen en común un ladrillo y tu trayectoria ahora mismo? [PAUSA] Exacto: ninguno sabe planear. [RISA]',
@@ -42,10 +60,13 @@ const RADIO_LINES = {
 
 const CATEGORY_CHANCE = {
   fall: 0.20,
+  hardFall: 0.25,
   hit: 0.25,
   overtime: 0.85,
   fast: 0.90,
-  valve: 1.0
+  valve: 1.0,
+  relicsAll: 1.0,
+  hardPortalOpen: 1.0
 };
 
 export class SarcasticRadio {
@@ -63,6 +84,8 @@ export class SarcasticRadio {
     this._pendingRawText = null;
 
     this.currentLevelId = 1;
+    this.currentDifficulty = 'normal';
+    this.inMatch = false;
     this.playedLevelIntros = new Set();
     this.playedLines = new Set();
     this.availableLinesByCategory = {};
@@ -87,6 +110,35 @@ export class SarcasticRadio {
       this.unlock();
       this.say('Prueba de radio. [PAUSA] Si escuchas esto, [PAUSA] el sistema funciona. [RISA]');
     };
+  }
+
+  startMatch(levelId = 1, difficulty = 'normal') {
+    this.currentLevelId = levelId;
+    this.currentDifficulty = difficulty;
+    this.inMatch = true;
+
+    if (difficulty === 'hard' && !this.playedLevelIntros.has('hardIntro')) {
+      this.playedLevelIntros.add('hardIntro');
+      this.speakCategory('hardIntro', true);
+      return;
+    }
+
+    const introKey = `level${levelId}`;
+    if (RADIO_LINES[introKey]) {
+      this.speakCategory(introKey);
+    }
+  }
+
+  onLevelRestart(levelId = this.currentLevelId, difficulty = this.currentDifficulty) {
+    this.currentLevelId = levelId;
+    this.currentDifficulty = difficulty;
+    this.inMatch = true;
+    this.stop();
+  }
+
+  setInMenu() {
+    this.inMatch = false;
+    this.stop();
   }
 
   _bindAutoUnlock() {
@@ -180,7 +232,7 @@ export class SarcasticRadio {
         }
       }
 
-      if (queued) {
+      if (queued && this.inMatch) {
         setTimeout(() => this.say(queued), 60);
       }
     } catch {}
@@ -223,15 +275,21 @@ export class SarcasticRadio {
       const parsedId = Number(category.replace('level', ''));
       if (!Number.isNaN(parsedId)) {
         this.currentLevelId = parsedId;
+        this.inMatch = true;
       }
       if (this.playedLevelIntros.has(category)) return;
       this.playedLevelIntros.add(category);
-    } else if (!force) {
-      const chance = CATEGORY_CHANCE[category] ?? 0.20;
-      if (Math.random() > chance) return;
+    } else {
+      if (!this.inMatch) return;
+      if (category === 'relicsAll' && this.currentLevelId !== 1) return;
 
-      const now = performance.now();
-      if (now - this.lastSpokenTimestamp < 16000) return;
+      if (!force) {
+        const chance = CATEGORY_CHANCE[category] ?? 0.20;
+        if (Math.random() > chance) return;
+
+        const now = performance.now();
+        if (now - this.lastSpokenTimestamp < 16000) return;
+      }
     }
 
     const pool = RADIO_LINES[category];
@@ -270,18 +328,13 @@ export class SarcasticRadio {
 
   say(rawText) {
     if (!rawText) return;
+    if (!this.inMatch && !rawText.startsWith('Prueba de radio.')) return;
 
-    const lower = rawText.toLowerCase();
-    if (lower.includes('acueductos del trigal')) this.currentLevelId = 1;
-    else if (lower.includes('granja del observatorio')) this.currentLevelId = 2;
-    else if (lower.includes('cañón de las espigas')) this.currentLevelId = 3;
-
-    if (lower.includes('todos los pedazos') && this.currentLevelId !== 1) {
+    if (rawText.toLowerCase().includes('todos los pedazos') && this.currentLevelId !== 1) {
       return;
     }
 
     if (!rawText.startsWith('Prueba de radio.')) {
-      if (this.playedLines.has(rawText)) return;
       this.playedLines.add(rawText);
     }
 
