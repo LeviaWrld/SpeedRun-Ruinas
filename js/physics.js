@@ -4,15 +4,15 @@ export const UNIT_SCALE = 32;
 const BASE_SPEED = 250 / UNIT_SCALE;
 const SURF_MAX_SPEED = BASE_SPEED * 2.25;
 const AIR_WISH_CAP = 30 / UNIT_SCALE;
-const AIR_ACCELERATE = 95;
+const AIR_ACCELERATE = 120;
 const GROUND_ACCELERATE = 14;
 const GROUND_FRICTION = 7.4;
 const STOP_SPEED = 100 / UNIT_SCALE;
 const JUMP_IMPULSE = 9.05;
 
-const JUMP_BUFFER_WINDOW = 0.028;
-const BHOP_CHAIN_WINDOW = 0.032;
-const COYOTE_TIME = 0.075;
+const JUMP_BUFFER_WINDOW = 0.14;
+const BHOP_CHAIN_WINDOW = 0.14;
+const COYOTE_TIME = 0.085;
 const SURF_COYOTE_TIME = 0.12;
 const STEP_UP_MAX = 0.22;
 const SURF_SLOPE_ACCEL = 11.5;
@@ -193,7 +193,7 @@ export class SourcePhysicsController {
       return;
     }
 
-    const fixedStep = 1 / 120;
+    const fixedStep = 1 / 240;
     let remaining = Math.min(dt, 0.05);
     while (remaining > 0.00001) {
       const subDt = Math.min(remaining, fixedStep);
@@ -480,19 +480,12 @@ export class SourcePhysicsController {
 
   _executeJump() {
     const isChained = this.grounded && this.timeSinceLanded <= BHOP_CHAIN_WINDOW;
-    const horizSpeed = Math.hypot(this.velocity.x, this.velocity.z);
 
     if (isChained) {
       this.bhopCombo++;
       if (this.onBhopPulse) this.onBhopPulse(this.bhopCombo);
     } else {
       this.bhopCombo = 0;
-      if (horizSpeed > BASE_SPEED && this.surfLaunchCooldown <= 0) {
-        const resetSpeed = THREE.MathUtils.lerp(horizSpeed, BASE_SPEED, 0.78);
-        const scale = resetSpeed / horizSpeed;
-        this.velocity.x *= scale;
-        this.velocity.z *= scale;
-      }
     }
 
     this.velocity.y = JUMP_IMPULSE;
@@ -511,9 +504,12 @@ export class SourcePhysicsController {
       return;
     }
 
+    if (this.jumpBufferTimer > 0 && this.timeSinceLanded <= BHOP_CHAIN_WINDOW) {
+      return;
+    }
+
     const control = speed < STOP_SPEED ? STOP_SPEED : speed;
-    const frictionMult = this.timeSinceLanded > BHOP_CHAIN_WINDOW ? 1.55 : 1.0;
-    const drop = control * GROUND_FRICTION * frictionMult * dt;
+    const drop = control * GROUND_FRICTION * dt;
     const newSpeed = Math.max(0, speed - drop);
     const ratio = newSpeed / speed;
 
@@ -538,8 +534,7 @@ export class SourcePhysicsController {
     const addSpeed = wishSpeedCap - currentSpeed;
     if (addSpeed <= 0) return;
 
-    const strafeEfficiency = moveF !== 0 ? 0.18 : 1.0;
-    let accelSpeed = accel * strafeEfficiency * wishSpeedCap * dt;
+    let accelSpeed = accel * wishSpeedCap * dt;
     if (accelSpeed > addSpeed) accelSpeed = addSpeed;
 
     this.velocity.x += accelSpeed * wishDir.x;

@@ -842,25 +842,25 @@ export class LevelManager {
     this._addAqueductArch(data, 0, 0.2, -26, 8);
     this._addRelic(data, new THREE.Vector3(0, 2.2, -26), 1);
 
-    this._addBox(data, { pos: [0, 0.8, -48.3], size: [6.8, 1.2, 16], trim: true });
-    this._addAqueductArch(data, 0, 0.5, -48.3, 6.8);
+    this._addBox(data, { pos: [0, 0.8, -46], size: [6.8, 1.2, 16], trim: true });
+    this._addAqueductArch(data, 0, 0.5, -46, 6.8);
 
-    this._addBox(data, { pos: [-2.2, 1.1, -72.5], size: [1.35, 0.65, 18], material: this.mats.metal });
-    this._addBox(data, { pos: [2.2, 1.1, -72.5], size: [1.35, 0.65, 18], material: this.mats.metal });
-    this._addRelic(data, new THREE.Vector3(2.2, 2.6, -73.5), 2);
+    this._addBox(data, { pos: [-2.2, 1.1, -67], size: [1.35, 0.65, 18], material: this.mats.metal });
+    this._addBox(data, { pos: [2.2, 1.1, -67], size: [1.35, 0.65, 18], material: this.mats.metal });
+    this._addRelic(data, new THREE.Vector3(2.2, 2.6, -68), 2);
 
     if (data.isHard) {
-      this._addPendulum(data, { pivotPos: new THREE.Vector3(0, 9.2, -72.5), length: 7.4, period: 1.95, maxAngle: 0.68, phase: 0 });
+      this._addPendulum(data, { pivotPos: new THREE.Vector3(0, 9.2, -67), length: 7.4, period: 1.95, maxAngle: 0.68, phase: 0 });
     }
 
-    this._addBox(data, { pos: [0, 1.6, -93.2], size: [6.2, 1.1, 10], trim: true });
-    this._addBox(data, { pos: [-3.5, 2.3, -108.9], size: [5.6, 1.1, 10], trim: true });
-    this._addBox(data, { pos: [2.5, 2.9, -125.2], size: [5.6, 1.1, 12], trim: true });
-    this._addRelic(data, new THREE.Vector3(-3.5, 4.0, -108.9), 3);
+    this._addBox(data, { pos: [0, 1.6, -86], size: [6.2, 1.1, 10], trim: true });
+    this._addBox(data, { pos: [-3.5, 2.4, -101], size: [5.6, 1.1, 10], trim: true });
+    this._addBox(data, { pos: [2.5, 3.1, -117], size: [5.6, 1.1, 12], trim: true });
+    this._addRelic(data, new THREE.Vector3(-3.5, 4.1, -101), 3);
 
-    this._addBox(data, { pos: [0, 3.1, -151.2], size: [8.4, 1.2, 26], trim: true });
-    this._addAqueductArch(data, 0, 2.7, -151.2, 8.4);
-    data.finishPos.set(0, 3.7, -160.2);
+    this._addBox(data, { pos: [0, 3.2, -140.5], size: [8.4, 1.2, 26], trim: true });
+    this._addAqueductArch(data, 0, 2.8, -140.5, 8.4);
+    data.finishPos.set(0, 3.8, -149.5);
 
     this._addSiloTower(-24, -3.5, -55, 4.2, 15);
     this._addSiloTower(-32, -3.5, -62, 3.4, 12);
@@ -911,33 +911,33 @@ export class LevelManager {
     this._addSiloTower(-16, -3.5, -42, 4.4, 14);
     this._addRelic(data, new THREE.Vector3(0, 7.1, -42), 1);
 
-    this._addLightBridge(data, { pos: [0, 5.65, -64.9], size: [3.6, 0.25, 14] });
+    this._addLightBridge(data, { pos: [0, 5.65, -60], size: [3.6, 0.25, 16] });
 
-    this._addBox(data, { pos: [0, 5.5, -85.8], size: [7.6, 1.1, 14], trim: true });
-    this._addBox(data, { pos: [7.5, 5.65, -85.8], size: [4.2, 0.85, 6], trim: true });
-    this._addRelic(data, new THREE.Vector3(7.5, 7.3, -85.8), 2);
+    this._addBox(data, { pos: [0, 5.5, -76], size: [7.6, 1.1, 14], trim: true });
+    this._addBox(data, { pos: [7.5, 5.65, -76], size: [4.2, 0.85, 6], trim: true });
+    this._addRelic(data, new THREE.Vector3(7.5, 7.3, -76), 2);
 
     if (data.isHard) {
-      this._addPendulum(data, { pivotPos: new THREE.Vector3(0, 13.8, -85.8), length: 7.4, period: 1.9, maxAngle: 0.72, phase: 0.4 });
+      this._addPendulum(data, { pivotPos: new THREE.Vector3(0, 13.8, -76), length: 7.4, period: 1.9, maxAngle: 0.72, phase: 0.4 });
     }
 
     this._addJumpPad(
       data,
-      new THREE.Vector3(0, 6.1, -90.8),
+      new THREE.Vector3(0, 6.1, -81),
       new THREE.Vector3(0, 17.0, -15.2),
       { requiresPressure: true, unpressurizedImpulse: new THREE.Vector3(0, 8.8, -7.5) }
     );
 
-    this._addBox(data, { pos: [0, 10.2, -112.8], size: [8.0, 1.1, 18], trim: true });
-    this._addSiloTower(18, -3.5, -112.8, 4.8, 18);
-    this._addRelic(data, new THREE.Vector3(0, 12.1, -112.8), 3);
+    this._addBox(data, { pos: [0, 10.2, -103], size: [8.0, 1.1, 18], trim: true });
+    this._addSiloTower(18, -3.5, -103, 4.8, 18);
+    this._addRelic(data, new THREE.Vector3(0, 12.1, -103), 3);
 
-    this._addLightBridge(data, { pos: [-2.2, 10.65, -135.6], size: [3.4, 0.25, 14] });
-    this._addLightBridge(data, { pos: [2.2, 10.75, -156.0], size: [3.4, 0.25, 14] });
-    this._addRelic(data, new THREE.Vector3(-2.2, 12.2, -135.6), 4);
+    this._addLightBridge(data, { pos: [-2.2, 10.65, -121.5], size: [3.4, 0.25, 16] });
+    this._addLightBridge(data, { pos: [2.2, 10.75, -138.5], size: [3.4, 0.25, 16] });
+    this._addRelic(data, new THREE.Vector3(-2.2, 12.2, -121.5), 4);
 
-    this._addBox(data, { pos: [0, 10.6, -181.0], size: [10.4, 1.2, 22], trim: true });
-    data.finishPos.set(0, 11.2, -188.0);
+    this._addBox(data, { pos: [0, 10.6, -159], size: [10.4, 1.2, 22], trim: true });
+    data.finishPos.set(0, 11.2, -166);
 
     this._setPressureState(data, false);
   }
@@ -995,21 +995,19 @@ export class LevelManager {
     this._addRelic(data, new THREE.Vector3(1.6, 1.8, -91), 3);
 
     const pendPeriod = data.isHard ? 1.85 : 2.5;
-    this._addBox(data, { pos: [0, -1.2, -106], size: [6.4, 1.1, 13], trim: true });
-    this._addPendulum(data, { pivotPos: new THREE.Vector3(0, 7.5, -106), length: 7.4, period: pendPeriod, phase: 0 });
+    this._addBox(data, { pos: [0, -1.2, -116], size: [6.4, 1.1, 32], trim: true });
+    this._addPendulum(data, { pivotPos: new THREE.Vector3(0, 7.5, -108), length: 7.4, period: pendPeriod, phase: 0 });
+    this._addPendulum(data, { pivotPos: new THREE.Vector3(0, 7.5, -124), length: 7.4, period: pendPeriod, phase: Math.PI });
+    this._addRelic(data, new THREE.Vector3(0, 0.6, -116), 4);
 
-    this._addBox(data, { pos: [0, -1.2, -126], size: [6.4, 1.1, 13], trim: true });
-    this._addPendulum(data, { pivotPos: new THREE.Vector3(0, 7.5, -126), length: 7.4, period: pendPeriod, phase: Math.PI });
-    this._addRelic(data, new THREE.Vector3(0, 0.6, -126), 4);
+    this._addSurfRamp(data, { pos: [-3.5, -2.0, -155], length: 42, tiltRad: -0.90 });
+    this._addRelic(data, new THREE.Vector3(-1.2, 0.5, -173), 5);
 
-    this._addSurfRamp(data, { pos: [-3.5, -2.0, -159.5], length: 42, tiltRad: -0.90 });
-    this._addRelic(data, new THREE.Vector3(-1.2, 0.5, -177.5), 5);
-
-    this._addBox(data, { pos: [0, -2.4, -197.5], size: [9.4, 1.2, 24], trim: true });
+    this._addBox(data, { pos: [0, -2.4, -193], size: [9.4, 1.2, 24], trim: true });
     if (data.isHard) {
-      this._addPendulum(data, { pivotPos: new THREE.Vector3(0, 6.2, -194.5), length: 7.4, period: 1.75, maxAngle: 0.78, phase: 0.7 });
+      this._addPendulum(data, { pivotPos: new THREE.Vector3(0, 6.2, -190), length: 7.4, period: 1.75, maxAngle: 0.78, phase: 0.7 });
     }
-    data.finishPos.set(0, -1.8, -205.5);
+    data.finishPos.set(0, -1.8, -201);
   }
 
   update(dt, elapsedTime, playerPos, radioSpeaking = false) {
