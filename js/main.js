@@ -5,11 +5,9 @@ import { SoundEngine } from './audio.js';
 import { SarcasticRadio } from './radio.js';
 import { IreneCharacter } from './irene.js';
 import { SourcePhysicsController } from './physics.js';
-import { LevelManager, LEVELS_META, getLevelMeta } from './levels.js';
+import { LevelManager, getLevelMeta } from './levels.js';
 import { DevConsole } from './console.js';
 import { UIManager } from './ui.js';
-
-const HARD_STORAGE_KEY = 'speedrun_ruinas_hard_records_v1';
 
 class SpeedrunRuinasGame {
   constructor() {
@@ -24,6 +22,8 @@ class SpeedrunRuinasGame {
     this.relicsCollected = 0;
     this.fallsCount = 0;
     this.nearValve = false;
+    this.slashCooldown = 0;
+    this.slashKick = 0;
 
     this.fpsFrames = 0;
     this.fpsAccum = 0;
@@ -70,7 +70,7 @@ class SpeedrunRuinasGame {
         this.radio.unlock();
         this.sound.playUiClick();
       },
-      onStartLevel: (levelId) => this.startLevel(levelId, 'normal'),
+      onStartLevel: (levelId, difficulty = 'normal') => this.startLevel(levelId, difficulty),
       onRestartLevel: () => this.restartCurrentLevel(true),
       onResume: () => this.resumeGame(),
       onReturnMenu: () => this.enterMainMenu(),
@@ -81,8 +81,6 @@ class SpeedrunRuinasGame {
       },
       onApplySettings: (s) => this._applySettings(s)
     });
-
-    this._bindHardModeUI();
 
     this.ui.setLoadingProgress(10, 'Cargando paquete de 11 texturas y calculando relieve PBR...');
     this.textureBank = new TextureBank(this.renderer);
@@ -138,62 +136,6 @@ class SpeedrunRuinasGame {
     }, 220);
   }
 
-  _loadHardRecords() {
-    try {
-      return JSON.parse(localStorage.getItem(HARD_STORAGE_KEY)) || {};
-    } catch {
-      return {};
-    }
-  }
-
-  _saveHardRecords(records) {
-    try {
-      localStorage.setItem(HARD_STORAGE_KEY, JSON.stringify(records));
-    } catch {}
-  }
-
-  _formatTime(sec) {
-    const mins = Math.floor(sec / 60);
-    const rem = sec % 60;
-    const mm = String(mins).padStart(2, '0');
-    const ss = rem < 10 ? `0${rem.toFixed(2)}` : rem.toFixed(2);
-    return `${mm}:${ss}`;
-  }
-
-  _refreshHardCards() {
-    const records = this._loadHardRecords();
-    for (const base of LEVELS_META) {
-      const rec = records[base.id];
-      const pbEl = document.getElementById(`hard-pb-${base.id}`);
-      const relEl = document.getElementById(`hard-rel-${base.id}`);
-      const medEl = document.getElementById(`hard-med-${base.id}`);
-
-      if (pbEl) pbEl.textContent = rec?.bestTime ? this._formatTime(rec.bestTime) : '--:--.--';
-      if (relEl) relEl.textContent = `${rec?.bestRelics || 0}/${base.totalRelics}`;
-      if (medEl) medEl.textContent = rec?.bestRank || '—';
-    }
-  }
-
-  _bindHardModeUI() {
-    this._refreshHardCards();
-
-    document.querySelectorAll('.hard-level-card').forEach((btn) => {
-      btn.addEventListener('click', (e) => {
-        e.stopImmediatePropagation();
-        this.sound.unlock();
-        this.radio.unlock();
-        this.sound.playUiClick();
-        const levelId = Number(btn.dataset.level) || 1;
-        this.startLevel(levelId, 'hard');
-      }, true);
-    });
-
-    const btnPlay = document.getElementById('btn-play');
-    if (btnPlay) {
-      btnPlay.addEventListener('click', () => this._refreshHardCards());
-    }
-  }
-
   _applySettings(s) {
     this.camera.fov = s.fov;
     this.camera.updateProjectionMatrix();
@@ -203,6 +145,49 @@ class SpeedrunRuinasGame {
       sfx: s.volSfx / 100,
       amb: s.volAmb / 100
     });
+  }
+
+  _triggerKnifeSlash() {
+    if (this.slashCooldown > 0) return;
+    this.slashCooldown = 0.42;
+    this.slashKick = 1.0;
+
+    if (typeof this.irene.triggerKnifeSlash === 'function') {
+      this.irene.triggerKnifeSlash();
+    } else if (typeof this.irene.triggerKnifeAttack === 'function') {
+      this.irene.triggerKnifeAttack();
+    } else {
+      this.irene.triggerQuickDraw();
+    }
+
+    if (typeof this.sound.playKnifeSlash === 'function') {
+      this.sound.playKnifeSlash();
+    } else {
+      this._playKnifeWhooshSound();
+    }
+  }
+
+  _playKnifeWhooshSound() {
+    const ctx = this.sound?.ctx || this.sound?.audioCtx;
+    if (!ctx) return;
+    try {
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(520, now);
+      osc.frequency.exponentialRampToValueAtTime(115, now + 0.14);
+
+      const vol = ((this.ui?.settings?.volMaster ?? 85) / 100) * ((this.ui?.settings?.volSfx ?? 90) / 100) * 0.22;
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(Math.max(0.01, vol), now + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.15);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.16);
+    } catch {}
   }
 
   _bindPhysicsCallbacks() {
@@ -220,7 +205,7 @@ class SpeedrunRuinasGame {
           this.levelManager.setPortalLocked(false);
           this.ui.setInteractPrompt(true, 'PORTAL DESBLOQUEADO // CORRE A LA META');
           setTimeout(() => {
-            if (!this.nearValve) this.ui.setInteractPrompt(false);
+            if (!this.nearValve && this.state === 'playing') this.ui.setInteractPrompt(false);
           }, 2600);
           this.radio.speakCategory('hardPortalOpen', true);
         } else if (this.currentLevelMeta.id === 1) {
@@ -251,7 +236,22 @@ class SpeedrunRuinasGame {
 
     this.physics.onLevelComplete = () => {
       if (this.state !== 'playing') return;
-      if (this.levelManager.currentData?.portalLocked) return;
+
+      if (this.levelManager.currentData?.portalLocked) {
+        const faltan = this.currentLevelMeta.totalRelics - this.relicsCollected;
+        this.ui.setInteractPrompt(
+          true,
+          `PORTAL SELLADO // FALTAN ${faltan} RELIQUIA${faltan === 1 ? '' : 'S'}`
+        );
+        clearTimeout(this._portalWarnTimer);
+        this._portalWarnTimer = setTimeout(() => {
+          if (!this.nearValve && this.state === 'playing') {
+            this.ui.setInteractPrompt(false);
+          }
+        }, 2000);
+        return;
+      }
+
       this._completeCurrentLevel();
     };
   }
@@ -267,11 +267,15 @@ class SpeedrunRuinasGame {
       this.irene.onResize(w, h);
     });
 
-    this.canvas.addEventListener('mousedown', () => {
+    this.canvas.addEventListener('mousedown', (e) => {
       this.sound.unlock();
       this.radio.unlock();
-      if (this.state === 'playing' && !this.devConsole.isOpen && !document.pointerLockElement) {
-        this._requestPointerLock();
+      if (this.state === 'playing' && !this.devConsole.isOpen) {
+        if (!document.pointerLockElement) {
+          this._requestPointerLock();
+        } else if (e.button === 0) {
+          this._triggerKnifeSlash();
+        }
       }
     });
 
@@ -289,7 +293,7 @@ class SpeedrunRuinasGame {
       (e) => {
         if (this.state === 'playing' && !this.devConsole.isOpen) {
           e.preventDefault();
-          if (e.deltaY > 0) {
+          if (e.deltaY !== 0) {
             this.physics.requestJump();
           }
         }
@@ -436,7 +440,7 @@ class SpeedrunRuinasGame {
     }
     this.ui.setHudVisible(false);
     this.ui.showScreen('main');
-    this._refreshHardCards();
+    this.ui.refreshCampaignCards();
 
     this.levelManager.loadLevel(1, 'normal');
     this.physics.resetToSpawn(new THREE.Vector3(0, 1.05, -4), 0.35);
@@ -483,10 +487,6 @@ class SpeedrunRuinasGame {
     this.ui.setupLevelHud(this.currentLevelMeta);
 
     if (this.currentDifficulty === 'hard') {
-      const titleEl = document.getElementById('hud-level-title');
-      if (titleEl) {
-        titleEl.textContent = `${this.currentLevelMeta.code} [DIFÍCIL] // ${LEVELS_META[this.currentLevelMeta.id - 1].name}`;
-      }
       this.ui.setInteractPrompt(true, `PORTAL SELLADO // RECOGE LAS ${this.currentLevelMeta.totalRelics} RELIQUIAS`);
       setTimeout(() => {
         if (!this.nearValve && this.state === 'playing') this.ui.setInteractPrompt(false);
@@ -529,57 +529,6 @@ class SpeedrunRuinasGame {
     }
 
     this.irene.setThirdPerson(true);
-
-    if (this.currentDifficulty === 'hard') {
-      const normalSnapshot = localStorage.getItem('speedrun_ruinas_records_v1');
-      const medal = this.ui.showLevelResults({
-        levelMeta: this.currentLevelMeta,
-        elapsed: this.runElapsed,
-        relicsCollected: this.relicsCollected,
-        fallsCount: this.fallsCount,
-        devModeUsed: this.devConsole.devModeActive
-      });
-
-      if (normalSnapshot !== null) {
-        localStorage.setItem('speedrun_ruinas_records_v1', normalSnapshot);
-      } else {
-        localStorage.removeItem('speedrun_ruinas_records_v1');
-      }
-
-      const hardRecords = this._loadHardRecords();
-      const prev = hardRecords[this.currentLevelMeta.id] || {};
-      const isNewPb = !this.devConsole.devModeActive && (!prev.bestTime || this.runElapsed < prev.bestTime);
-
-      if (!this.devConsole.devModeActive) {
-        const rankOrder = { S: 4, A: 3, B: 2, C: 1 };
-        const bestRank =
-          (rankOrder[medal.rank] || 0) >= (rankOrder[prev.bestRank] || 0)
-            ? medal.rank
-            : prev.bestRank;
-
-        hardRecords[this.currentLevelMeta.id] = {
-          bestTime: isNewPb ? this.runElapsed : prev.bestTime,
-          bestRelics: Math.max(this.relicsCollected, prev.bestRelics || 0),
-          bestRank
-        };
-        this._saveHardRecords(hardRecords);
-      }
-
-      const pbEl = document.getElementById('res-pb');
-      const bannerEl = document.getElementById('res-new-record');
-      const finalBest = hardRecords[this.currentLevelMeta.id]?.bestTime;
-      if (pbEl && finalBest) pbEl.textContent = this._formatTime(finalBest);
-      if (bannerEl) bannerEl.classList.toggle('hidden', !isNewPb);
-
-      this._refreshHardCards();
-
-      if (medal.rank === 'S' || medal.rank === 'A') {
-        this.radio.speakCategory('fast', true);
-      } else {
-        this.radio.speakCategory('overtime', true);
-      }
-      return;
-    }
 
     const medal = this.ui.showLevelResults({
       levelMeta: this.currentLevelMeta,
@@ -650,14 +599,17 @@ class SpeedrunRuinasGame {
       this.camera.lookAt(lookTarget);
       this.camera.rotation.z = this.physics.roll * 0.6;
     } else {
+      const slashPitch = Math.sin(this.slashKick * Math.PI) * -0.022;
+      const slashRoll = Math.sin(this.slashKick * Math.PI) * 0.032;
+
       this.camera.position.set(
         this.physics.position.x,
         this.physics.position.y + this.physics.eyeHeight,
         this.physics.position.z
       );
       this.camera.rotation.y = this.physics.yaw;
-      this.camera.rotation.x = this.physics.pitch;
-      this.camera.rotation.z = this.physics.roll;
+      this.camera.rotation.x = this.physics.pitch + slashPitch;
+      this.camera.rotation.z = this.physics.roll + slashRoll;
     }
   }
 
@@ -666,6 +618,13 @@ class SpeedrunRuinasGame {
 
     const rawDt = Math.min(this.clock.getDelta(), 0.05);
     const elapsedTime = this.clock.elapsedTime;
+
+    if (this.slashCooldown > 0) {
+      this.slashCooldown = Math.max(0, this.slashCooldown - rawDt);
+    }
+    if (this.slashKick > 0) {
+      this.slashKick = Math.max(0, this.slashKick - rawDt * 4.5);
+    }
 
     this.fpsFrames++;
     this.fpsAccum += rawDt;

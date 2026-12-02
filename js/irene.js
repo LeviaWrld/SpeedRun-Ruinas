@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-
 function createDetailedFaceTexture(baseSkinTex) {
   const w = 1024;
   const h = 1024;
@@ -20,8 +19,8 @@ function createDetailedFaceTexture(baseSkinTex) {
     ctx.restore();
   }
 
-  const faceCenterX = w * 0.25; // 256px (+Z)
-  const eyeY = h * 0.485;       // 496px
+  const faceCenterX = w * 0.25;
+  const eyeY = h * 0.485;
 
   const ambientGrad = ctx.createRadialGradient(faceCenterX, eyeY + 18, 28, faceCenterX, eyeY + 18, 215);
   ambientGrad.addColorStop(0, 'rgba(255, 243, 235, 0.36)');
@@ -225,7 +224,6 @@ function createDetailedFaceTexture(baseSkinTex) {
   tex.needsUpdate = true;
   return tex;
 }
-
 
 function createHairStrandTexture(baseHairTex) {
   const w = 512;
@@ -698,6 +696,7 @@ export class IreneCharacter {
       sheen: 0.55,
       sheenColor: new THREE.Color('#fff5c8')
     });
+
     const hairCrown = new THREE.Mesh(
       new THREE.SphereGeometry(0.119, 32, 24, 0, Math.PI * 2, 0, Math.PI * 0.65),
       hairCrownMat
@@ -748,7 +747,6 @@ export class IreneCharacter {
 
     this.shortHairGroup = new THREE.Group();
     const bobLayers = [
-      
       {
         pts: [
           new THREE.Vector3(-0.065, 0.095, 0.025),
@@ -769,7 +767,6 @@ export class IreneCharacter {
         wb: 0.066,
         wt: 0.007
       },
-
       {
         pts: [
           new THREE.Vector3(-0.062, 0.098, -0.015),
@@ -790,7 +787,6 @@ export class IreneCharacter {
         wb: 0.078,
         wt: 0.009
       },
-
       {
         pts: [
           new THREE.Vector3(-0.052, 0.095, -0.058),
@@ -854,14 +850,12 @@ export class IreneCharacter {
     this.headPivot.add(this.shortHairGroup);
     this.torsoPivot.add(this.headPivot);
 
-   
     this.leftArmPivot = this._createArmRig(-1, false);
     this.rightArmPivot = this._createArmRig(1, true);
     this.torsoPivot.add(this.leftArmPivot.root, this.rightArmPivot.root);
 
     this.thirdPersonRoot.add(this.torsoPivot);
 
-    
     this.leftLegPivot = this._createLegRig(-1);
     this.rightLegPivot = this._createLegRig(1);
     this.thirdPersonRoot.add(this.leftLegPivot.root, this.rightLegPivot.root);
@@ -1106,6 +1100,12 @@ export class IreneCharacter {
     this.sound?.playKnifeSpin(1.1);
   }
 
+  triggerKnifeSlash() {
+    this.knifeState = 'slash';
+    this.knifeAnimTime = 0;
+    this.sound?.playKnifeSpin(1.45);
+  }
+
   triggerKnifeInspect(isRepeat = false) {
     if (isRepeat) {
       this.inspectHoldActive = true;
@@ -1188,8 +1188,17 @@ export class IreneCharacter {
         this.leftArmPivot.root.rotation.set(oppSwing * 0.72, 0, 0.12);
         this.leftArmPivot.elbow.rotation.x = -0.35 - Math.max(0, -oppSwing) * 0.45;
 
-        this.rightArmPivot.root.rotation.set(swing * 0.65 - 0.15, 0, -0.12);
-        this.rightArmPivot.elbow.rotation.x = -0.52 - Math.max(0, -swing) * 0.4;
+        if (this.knifeState === 'slash') {
+          this.knifeAnimTime += dt;
+          const t = Math.min(1, this.knifeAnimTime / 0.34);
+          const slashArc = Math.sin(t * Math.PI);
+          this.rightArmPivot.root.rotation.set(-1.15 * slashArc, -0.65 * slashArc, -0.25);
+          this.rightArmPivot.elbow.rotation.x = -0.65 - 0.55 * slashArc;
+          if (t >= 1) this.knifeState = 'idle';
+        } else {
+          this.rightArmPivot.root.rotation.set(swing * 0.65 - 0.15, 0, -0.12);
+          this.rightArmPivot.elbow.rotation.x = -0.52 - Math.max(0, -swing) * 0.4;
+        }
 
         const bounce = grounded ? Math.abs(Math.sin(this.stridePhase)) * 0.038 * runFactor : 0;
         this.torsoPivot.position.y = 0.93 + crouchOffset + bounce;
@@ -1229,6 +1238,7 @@ export class IreneCharacter {
       -0.24 + this.swayOffset.y - bobY - (isCrouching ? 0.025 : 0),
       -0.44
     );
+    this.viewmodelGroup.rotation.y = 0;
     this.viewmodelGroup.rotation.z = -roll * 0.85 - this.swayOffset.x * 1.4;
     this.viewmodelGroup.rotation.x = this.swayOffset.y * 1.2 + (isSurfing ? 0.08 : 0);
 
@@ -1237,6 +1247,52 @@ export class IreneCharacter {
 
   _updateKnifeAnimation(dt) {
     this.knifeAnimTime += dt;
+
+    if (this.knifeState === 'slash') {
+      const dur = 0.34;
+      const t = Math.min(1, this.knifeAnimTime / dur);
+      let swing = 0;
+      let lift = 0;
+      let lunge = 0;
+
+      if (t < 0.22) {
+        const w = t / 0.22;
+        const easeW = 1 - Math.pow(1 - w, 2);
+        swing = -0.32 * easeW;
+        lift = 0.22 * easeW;
+        lunge = -0.04 * easeW;
+      } else if (t < 0.55) {
+        const s = (t - 0.22) / 0.33;
+        const easeS = 1 - Math.pow(1 - s, 3);
+        swing = THREE.MathUtils.lerp(-0.32, 1.15, easeS);
+        lift = THREE.MathUtils.lerp(0.22, -0.18, easeS);
+        lunge = Math.sin(s * Math.PI) * 0.16;
+      } else {
+        const r = (t - 0.55) / 0.45;
+        const easeR = 1 - Math.pow(1 - r, 2);
+        swing = THREE.MathUtils.lerp(1.15, 0, easeR);
+        lift = THREE.MathUtils.lerp(-0.18, 0, easeR);
+        lunge = 0;
+      }
+
+      this.viewmodelGroup.position.x -= swing * 0.21;
+      this.viewmodelGroup.position.y += lift * 0.16;
+      this.viewmodelGroup.position.z -= lunge;
+      this.viewmodelGroup.rotation.y += swing * 0.92;
+      this.viewmodelGroup.rotation.x += lift * 0.65;
+      this.viewmodelGroup.rotation.z += swing * 0.68;
+
+      this.knifePivot.rotation.set(
+        0.15 - swing * 0.55,
+        -0.18 - swing * 0.85,
+        -0.12 + swing * 1.15
+      );
+      this.biteHandle.rotation.y = THREE.MathUtils.lerp(this.biteHandle.rotation.y, 0, dt * 18);
+      this.safeHandle.rotation.y = THREE.MathUtils.lerp(this.safeHandle.rotation.y, 0, dt * 18);
+
+      if (t >= 1) this.knifeState = 'idle';
+      return;
+    }
 
     if (this.knifeState === 'draw') {
       const dur = 0.48;
